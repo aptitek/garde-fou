@@ -6,6 +6,27 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.5.0] - 2026-11-29
+
+### Ajouté
+
+- **Unity, VRChat VPM, ShaderLab/HLSL VR & Packs d'Assets 3D (`GF064`, `GF071`, `GF080`–`GF081`)** :
+  - Ajout de l'archétype de workspace `asset-3d`, du langage `shaderlab` et des profils de frameworks `unity` / `upm` / `vrchat` dans `garde init`, l'assistant TUI interactif, les fragments `garde sync` et les modèles `.gitignore`.
+  - Ajout d'analyseurs et de règles natifs pour Unity C# (allocations dans `Update`, `FindObjectOfType`, `Camera.main`, sérialisation/cycle de vie), l'intégrité `.meta` / `.asmdef` et le graphe de cycles inter-assemblages (`GF071`), la validation VRChat Udon / VPM, la sûreté stéréo single-pass instanced ShaderLab/HLSL VR, et les budgets d'assets 3D.
+- **Suite E2E Live Crucible avec Chaînes d'Outils Réelles** :
+  - Ajout de la suite d'intégration `e2e_real_builds` (`task test:e2e*`) et du workflow `.github/workflows/e2e-ecosystems.yml` validant les builds réels, la génération de code et `garde check` post-build sur les écosystèmes Web/Edge, PHP/Symfony, Kotlin/Gradle, Python/`uv`, Rust/Go/C#, Dart/Flutter et Infra/Académique.
+
+### Modifié
+
+- Mise à niveau du schéma de cache incrémental `BLAKE3` vers `v23` pour les métadonnées Unity, VRChat et ShaderLab.
+
+### Corrigé
+
+- **Scaffolding Dart & Flutter** :
+  - Passage des imports générés Flutter en URIs `package:`, exclusion des fichiers `l10n` générés lors de la découverte et conformité complète avec `dart analyze`.
+- **Durcissement CI & Init** :
+  - Exclusion des lockfiles de `yamllint`, ajout des modèles de démarrage PHP/Dart, mise entre guillemets de la description `#![no_std]` dans `Taskfile.yml` pour la conformité YAML 1.2, migration des GitHub Actions vers Node 24 et atteinte d'un taux de destruction de mutants de 100% sur `gf-core` et `gf-rules`.
+
 ## [0.4.0] - 2026-11-28
 
 ### Ajouté
@@ -96,6 +117,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Sema
 - **Distribution & Pipeline de Release Multi-OS** :
   - Scaffolding `garde init`, intégration `mise`, installeurs one-liner vérifiés par `SHA256SUMS` (`scripts/install.sh`, `scripts/install.ps1`) et workflow GitHub Actions multi-OS (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`).
 
+[0.5.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/ArchiPiXL/garde-fou/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.1.0...v0.2.0

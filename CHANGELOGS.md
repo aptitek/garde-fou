@@ -6,6 +6,27 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- **Unity, VRChat VPM, ShaderLab/HLSL VR & 3D Asset Packs (`GF064`, `GF071`, `GF080`–`GF081`)**:
+  - Added the `asset-3d` workspace archetype, `shaderlab` language, and `unity` / `upm` / `vrchat` framework profiles across `garde init`, the interactive TUI wizard, `garde sync` agent fragments, and `.gitignore` templates.
+  - Added native parsers and rules for Unity C# (`Update` allocations, `FindObjectOfType`, `Camera.main`, serialization/lifecycle hazards), Unity `.meta` / `.asmdef` integrity and inter-assembly dependency cycle graphs (`GF071`), VRChat Udon / VPM manifest validation, ShaderLab/HLSL VR single-pass instanced stereo safety, and 3D asset pack budgets.
+- **Live Crucible Real-Toolchain E2E Suite**:
+  - Added the `e2e_real_builds` integration suite (`task test:e2e*`) and `.github/workflows/e2e-ecosystems.yml` verifying real builds, codegen, and post-build `garde check` across Web/Edge, PHP/Symfony, Kotlin/Gradle, Python/`uv`, Rust/Go/C#, Dart/Flutter, and Infra/Academic ecosystems.
+
+### Changed
+
+- Upgraded `BLAKE3` incremental cache schema to `v23` for Unity, VRChat, and ShaderLab metadata.
+
+### Fixed
+
+- **Dart & Flutter Scaffolding**:
+  - Switched generated Flutter starter imports to `package:` URIs, ignored generated `l10n` outputs during discovery, and ensured generated starters pass `dart analyze`.
+- **CI & Init Hardening**:
+  - Skipped `yamllint` on lockfiles, added PHP/Dart starter templates, quoted `#![no_std]` descriptions in `Taskfile.yml` for YAML 1.2 compliance, upgraded GitHub Actions to Node 24, and reached 100% mutation kill rate across `gf-core` and `gf-rules`.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added
@@ -96,6 +117,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Distribution & Multi-OS Release Pipeline**:
   - `garde init` scaffolding, `mise` integration, verified `SHA256SUMS` one-liner installers (`scripts/install.sh`, `scripts/install.ps1`), and multi-OS GitHub Actions release workflow (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`).
 
+[0.5.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/ArchiPiXL/garde-fou/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ArchiPiXL/garde-fou/compare/v0.1.0...v0.2.0

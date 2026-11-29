@@ -17,7 +17,7 @@
 
 Garde-fou compiles every supported language into a single `#![no_std]` Universal AST (`UAST`) and evaluates deterministic rules across three layers:
 
-- **Tier 1 — Native AST (`GF000`–`GF080`):** structural SRP metrics, Type-2 clone detection, dead exports, Tarjan DAG cycles, KISS/YAGNI/TDD checks (including anonymous tuple arity & global tuple unpacking), six-domain segregation, and native security/idiom rules across 23 languages.
+- **Tier 1 — Native AST (`GF000`–`GF080`):** structural SRP metrics, Type-2 clone detection, dead exports, Tarjan DAG cycles, KISS/YAGNI/TDD checks (including anonymous tuple arity & global tuple unpacking), six-domain segregation, and native security/idiom rules across 24 languages (including Unity C#, ShaderLab/HLSL VR, and VRChat Udon).
 - **Tier 2 — Config hardening (`GF081`):** blocks weakening of `pyproject.toml`, `ruff.toml`, `tsconfig.json`, `mutants.toml`, `stryker*.json`, `infection.json5`, `.hadolint.yaml`, `.shellcheckrc`, `phpstan.neon`, and toolchains (`pnpm`/`uv`/Gradle `.kts`).
 - **Tier 3 — Ecosystem, Mutation & SARIF (`GF041`–`GF082`):** enforces 100% mutation testing (`cargo-mutants`, `Stryker`, `mutmut`, `gremlins`, `PITest`, `Stryker.NET`, `Infection`, `mutation_test`) and ingests `gitleaks`, `osv-scanner`, `ruff`, `mypy`, `oxlint`, `tsc`, `shellcheck`, `hadolint`, `yamllint`, `golangci-lint`, `phpstan`, and `dart analyze`.
 - **Agentic governance (`GF070`):** seals `garde-fou.toml` in `garde.lock` (`BLAKE3`) and synchronizes `AGENTS.md` + `.agents/skills/` via `garde sync`.
@@ -56,7 +56,7 @@ garde sync                              # Sync AGENTS.md, .agents/skills/, and g
 
 ## Documentation (Wiki)
 
-- [Supported Languages, Features & Frameworks](https://github.com/ArchiPiXL/garde-fou/wiki/Supported-Stack): 23 `LanguageId`, 14 features, 28 frameworks, and 6 proportional archetypes
+- [Supported Languages, Features & Frameworks](https://github.com/ArchiPiXL/garde-fou/wiki/Supported-Stack): 24 `LanguageId`, 14 features, 31 frameworks, and 7 proportional archetypes
 - [Six-Domain Architectural Segregation](https://github.com/ArchiPiXL/garde-fou/wiki/Six-Domains): `Code`, `Scripts`, `Forme`, `Texte`, `Contenus`, and `Asset`
 - [Rule Catalog (`GF000`–`GF082`)](https://github.com/ArchiPiXL/garde-fou/wiki/Rule-Catalog): complete reference with default thresholds
 - [CLI & Workflows Reference](https://github.com/ArchiPiXL/garde-fou/wiki/CLI-Reference): `init`, `check`, `tui`, `config`, `cache`, `sync`, `lock`, `commit-msg`, `uninstall`
