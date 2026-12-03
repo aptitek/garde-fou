@@ -6,6 +6,40 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.5.2] - 2026-12-03
+
+### Ajouté
+
+- **Mode adoption sur dépôt existant & `--scaffold` (`garde init`)** :
+  - Détection automatique des dépôts existants (`src/` ou manifestes) pour ne plus générer de fichiers d'exemple (composants, styles, locales, assets, hooks, workflows) sauf avec `--scaffold` ; filtrage de `lefthook.yml` si `.husky/` existe et de `garde-fou.yml` si un workflow appelle déjà `garde`.
+- **Tâches Storybook dans `Taskfile.yml` (`garde init`)** :
+  - Génération des tâches `storybook` et `storybook:build` dans `Taskfile.yml` lorsque la feature `storybook` est activée.
+- **Politique booléenne `*Props` React (`[clean_code] exempt_react_props`, `GF009`)** :
+  - Ajout de `exempt_react_props` (exemption automatique par défaut des interfaces `*Props` TypeScript/TSX lorsque `frameworks = ["react"]` est actif).
+
+### Corrigé
+
+- **Template Storybook (`GF021`)** :
+  - Passage de `ActionButtonProps` en privé de module dans `ActionButton.tsx` pour passer `garde check` avec zéro violation `GF021` même si `**/*.stories.tsx` est ignoré.
+- **Comptage des paramètres tuples TypeScript (`GF003`)** :
+  - Arrêt du dépliage de `tuple_type` dans les annotations de type (`kv: [string, string]`) tout en conservant le comptage des motifs `array_pattern` déstructurés.
+- **Composants React déléguant leur JSX (`REACT-RULES-OF-HOOKS`)** :
+  - Reconnaissance des fonctions `export function PascalCase(...)` et des fonctions typées `ReactElement` / `ReactNode` / `JSX.Element` / `ReactPortal` comme hôtes de Hooks valides même sans JSX direct dans le corps.
+- **Graphes de compagnons et d'assets avec `ignore_paths` (`GF076`, `GF064`)** :
+  - Vérification sur disque des compagnons `.stories.*`/tests ignorés pour `GF076` et détection des références d'assets dans les fichiers texte de `ignore_paths` pour `GF064` sans linter ces fichiers.
+- **Shaders GLSL & `IntersectionObserver.rootMargin` (`GF060`)** :
+  - Frontière de mot exigée avant les fonctions couleur CSS (`rgb(`, etc.), exemption des shaders GLSL et exemption de `rootMargin` pour les unités `px`.
+- **Précision Panda CSS & M3E (`PANDA-ARBITRARY-OR-PRIMITIVE`, `M3E-*`)** :
+  - Exemption des custom properties CSS (`--*`) et des fichiers `forme_token_globs` pour `PANDA-ARBITRARY-OR-PRIMITIVE`, ciblage strict de `opacity < 1` directement sous `_hover`, et acceptation des tokens `elevation0`–`elevation5`.
+- **Barrels et entrypoints explicites (`GF007` vs `GF074`)** :
+  - Exemption des `entrypoints` déclarés et des barrels purs `index.{ts,tsx,js,jsx,mts,mjs}` de la limite `GF007`.
+- **Alias de types tuples nommés (`GF073`)** :
+  - Exemption des déclarations `type Name = [T1, T2, T3]` et `readonly [...]` des diagnostics de tuples anonymes.
+- **Filtrage des outils par langage sous `--strict-tools` (`GF043`)** :
+  - Suppression des `GF043` pour les outils de formats (`rumdl`, `yamllint`, `taplo`, `stylelint`, `xmllint`) lorsque leur langage n'est pas déclaré dans `[project].languages`.
+- **Clés JSX composées React (`REACT-JSX-KEY`)** :
+  - Autorisation des clés composées associant un identifiant dynamique stable à l'index (ex. `` `${entry.id}-${ci}` ``) tout en bloquant toujours `key={index}` brut.
+
 ## [0.5.1] - 2026-12-03
 
 ### Ajouté

@@ -6,6 +6,40 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] - 2026-12-03
+
+### Added
+
+- **Existing-Repository Adoption Mode & `--scaffold` (`garde init`)**:
+  - Detected existing repositories (`src/` or manifest files) to avoid writing intrusive starter components, stylesheets, locales, assets, hooks, or workflows unless `--scaffold` is explicitly passed; filtered `lefthook.yml` when `.husky/` exists and `garde-fou.yml` when a workflow already invokes `garde`.
+- **Storybook `Taskfile.yml` Tasks (`garde init`)**:
+  - Emitted `storybook` and `storybook:build` tasks in generated `Taskfile.yml` when the `storybook` feature is active.
+- **React `*Props` Boolean Policy (`[clean_code] exempt_react_props`, `GF009`)**:
+  - Added `exempt_react_props` (default auto-exempt for TypeScript/TSX `*Props` interfaces when `frameworks = ["react"]` is active).
+
+### Fixed
+
+- **Storybook Starter Template (`GF021`)**:
+  - Made `ActionButtonProps` module-private in `ActionButton.tsx` so generated templates pass `garde check` with zero `GF021` violations even when `**/*.stories.tsx` is ignored.
+- **TypeScript Tuple Parameter Arity (`GF003`)**:
+  - Stopped unpacking `tuple_type` inside TypeScript parameter type annotations (e.g. `kv: [string, string]`) while preserving destructuring `array_pattern` arity checks.
+- **React Delegating Components (`REACT-RULES-OF-HOOKS`)**:
+  - Recognized exported PascalCase function declarations and functions explicitly typed as `ReactElement` / `ReactNode` / `JSX.Element` / `ReactPortal` as valid React Hook hosts even when delegating JSX to helpers.
+- **Companion & Asset Graphs with `ignore_paths` (`GF076`, `GF064`)**:
+  - Reconciled ignored `.stories.*`/test companions on disk for `GF076` and scanned ignored text files for asset references in `GF064` without linting ignored files.
+- **GLSL Shaders & `IntersectionObserver.rootMargin` (`GF060`)**:
+  - Required word boundaries before CSS color functions (`rgb(`, etc.), exempted GLSL shader strings, and exempted `rootMargin` from CSS unit leak detection.
+- **Panda CSS & M3E Recipe Precision (`PANDA-ARBITRARY-OR-PRIMITIVE`, `M3E-*`)**:
+  - Exempted CSS custom property keys (`--*`) and `forme_token_globs` from `PANDA-ARBITRARY-OR-PRIMITIVE`, scoped `_hover` opacity checks to direct `< 1.0` values, and accepted `elevation0`–`elevation5` shadow tokens.
+- **Explicit Entrypoint & Barrel Re-Exports (`GF007` vs `GF074`)**:
+  - Exempted declared `entrypoints` and pure `index.{ts,tsx,js,jsx,mts,mjs}` re-export barrels from `GF007` import limits.
+- **Named TypeScript Tuple Type Aliases (`GF073`)**:
+  - Exempted `type Name = [T1, T2, T3]` and `readonly [...]` type alias declarations from anonymous tuple diagnostics.
+- **Strict Tools Language Gating (`GF043`)**:
+  - Prevented `--strict-tools` from requiring external formatters (`rumdl`, `yamllint`, `taplo`, `stylelint`, `xmllint`) when their language is omitted from explicit `[project].languages`.
+- **Composite React JSX Keys (`REACT-JSX-KEY`)**:
+  - Allowed composite keys combining a stable dynamic identifier with the iterator index (e.g. `` `${entry.id}-${ci}` ``) while continuing to block raw index keys.
+
 ## [0.5.1] - 2026-12-03
 
 ### Added
