@@ -6,6 +6,40 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-03
+
+### Added
+
+- **Scoped Limit Profiles (`[limits.overrides]`)**:
+  - Added `[limits.overrides."<glob>"]` in `garde-fou.toml` to relax numeric thresholds (`GF001`–`GF009`) or disable specific rules (`disabled_rules` / `allow_rules`, e.g. `GF064`, `GF073`) on `*.stories.tsx` and `tests/**` without excluding `tests/**` from `GF076` companion discovery.
+- **TDD Companion Directories (`[tdd] test_dirs`)**:
+  - Added configurable `tdd.test_dirs` (default `["tests/unit", "tests"]`) resolving `tests/unit/<name>.test.{ts,tsx}` companions alongside colocated tests (`GF076`).
+- **Configurable Commit Policy (`[commits]`, `GF077`)**:
+  - Added `[commits]` alias for `[commit]` plus `require_scope` and `min_subject_length` options alongside `allowed_scopes`.
+- **Cryptographic Locking of Arbitrary Paths (`[integrity] locked_paths`, `GF070`)**:
+  - Added `[integrity] locked_paths` sealed with `BLAKE3` digests inside `garde.lock` (`[locked_files]`) for arbitrary files and globs (`eslint.config.js`, `Taskfile.yml`, `mise.toml`, `.husky/**`).
+- **i18n Copy-Paste Entropy (`GF062`)**:
+  - Added cross-locale detection of untranslated alphabetic values (`/[a-zA-Z]{3,}/`) duplicated verbatim between `en` and `fr` dictionaries.
+- **Panda CSS Legacy Sunset Ratchet (`[domains] legacy_css_sunset`, `GF061`)**:
+  - Added a monotonically decreasing `legacy_css_sunset` list blocking new raw CSS files while requiring migrated entries to be pruned once removed.
+- **MD3 Color Algebra & Commutative Recipe Deduplication (`M3E-TONAL-PAIRING`, `PANDA-DUPLICATE-RECIPE-BASE`)**:
+  - Extended MD3 tonal pair checking (`surfaceContainer`, `primaryFixed`, kebab-case, `var(--colors-*)`) across `css`/`cva`/`sva`/`defineRecipe`/`defineSlotRecipe` in both `Code` and `Forme`, and added intra-file and cross-file commutative deduplication of recipe `base` blocks.
+- **React Error Boundary Stack Hygiene (`REACT-ERROR-BOUNDARY-STACK-LEAK`)**:
+  - Blocked unguarded `error.stack` rendering in JSX without a dev-mode check (`import.meta.env.DEV` / `NODE_ENV !== 'production'`).
+
+### Changed
+
+- Enriched `GF001`–`GF008` remediation messages to explicitly state the violated principle (`SRP`, `Parameter Object`, `DRY`, `KISS`) and concrete refactoring action.
+
+### Fixed
+
+- **Scoped Framework Rules (`GF080`)**:
+  - Scoped `MONGO-SCHEMA-STRICTNESS` to projects with `mongoose` enabled or files importing `mongoose`/`mongodb`, and scoped `CF-FORBIDDEN-NODE-API` to projects with `cloudflare-workers` active.
+- **React Hooks AST Precision (`REACT-RULES-OF-HOOKS`)**:
+  - Recognized Storybook CSF3 `render: () => ...` / `render() { ... }` and exported arrow components (`export const Foo = ...`) while ignoring non-React method calls (`gl.useProgram`, `i18n.use`, `app.use`).
+- **`gitleaks` Exclusions (`GF041`)**:
+  - Passed `paths.ignore_paths` and default build/skill exclusions (`.wireit/`, `.task/`, `storybook-static/`, `dist/`, `.agents/skills/`) plus `.gitignore` filtering to `gitleaks`.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
