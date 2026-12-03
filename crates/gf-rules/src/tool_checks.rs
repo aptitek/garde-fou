@@ -6,9 +6,10 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use gf_core::{
-    ArchetypePolicy, Config, Diagnostic, ExternalToolFinding, Language, PytestCoverageIssue, Span,
-    ToolConfigViolation, TsconfigIssue, TsconfigStrictState, TsconfigSummary, UastDocument,
-    Validation, classify_path_for_archetype, glob_matches, is_known_strict_preset,
+    ArchetypePolicy, CloudflareViolation, Config, Diagnostic, ExternalToolFinding, FrameworkId,
+    LangRuleViolation, Language, MernViolation, PytestCoverageIssue, Span, ToolConfigViolation,
+    TsconfigIssue, TsconfigStrictState, TsconfigSummary, UastDocument, Validation,
+    WebEdgeViolation, classify_path_for_archetype, glob_matches, is_known_strict_preset,
 };
 
 use crate::checks::{SourceLoc, rule_error};
@@ -19,6 +20,54 @@ fn is_declared_cli_entrypoint(path_str: &str, config: &Config) -> bool {
         .entrypoints
         .iter()
         .any(|pat| glob_matches(pat, path_str))
+}
+
+fn is_mongo_import(module_source: &str) -> bool {
+    let m = module_source.trim();
+    m == "mongoose" || m.starts_with("mongoose/") || m == "mongodb" || m.starts_with("mongodb/")
+}
+
+fn is_scoped_framework_rule_active(
+    violation: LangRuleViolation,
+    doc: &UastDocument,
+    config: &Config,
+) -> bool {
+    match violation {
+        LangRuleViolation::WebEdge(WebEdgeViolation::Cloudflare(
+            CloudflareViolation::ForbiddenNodeApi,
+        )) => config
+            .project
+            .frameworks
+            .contains(&FrameworkId::CloudflareWorkers),
+        LangRuleViolation::Mern(MernViolation::MongoSchemaStrictness) => {
+            config.project.frameworks.contains(&FrameworkId::Mongoose)
+                || doc
+                    .imports
+                    .iter()
+                    .any(|imp| is_mongo_import(&imp.module_source))
+        }
+        _ => true,
+    }
+}
+
+fn check_coverage_fail_under(doc: &UastDocument, config: &Config, diags: &mut Vec<Diagnostic>) {
+    if let (Some(min_cov), Some(decl)) =
+        (config.coverage.min_line_coverage, doc.coverage_fail_under)
+        && decl.floor_pct < min_cov
+    {
+        let v = ToolConfigViolation::PytestOrCoverageWeakened(
+            PytestCoverageIssue::CoverageFailUnderTooLow,
+        );
+        diags.push(rule_error(
+            "GF081",
+            format!(
+                "[{v}] `[tool.coverage.report] fail_under = {}` is below required `min_line_coverage = {min_cov}`",
+                decl.floor_pct
+            ),
+            v.remediation(),
+            SourceLoc::new(&doc.path, decl.span),
+        ));
+    }
 }
 
 /// Evaluates Tier 1 language AST findings (`GF080`) and Tier 2 tool config findings (`GF081`).
@@ -38,6 +87,9 @@ pub fn check_local_tool_and_lang_rules(
         if finding.violation.is_entrypoint_exempt() && is_cli_entry {
             continue;
         }
+        if !is_scoped_framework_rule_active(finding.violation, doc, config) {
+            continue;
+        }
         diags.push(rule_error(
             "GF080",
             format!("[{}] {}", finding.code(), finding.message),
@@ -45,7 +97,6 @@ pub fn check_local_tool_and_lang_rules(
             SourceLoc::new(&doc.path, finding.span),
         ));
     }
-
     for cfg_finding in &doc.tool_config_findings {
         diags.push(rule_error(
             "GF081",
@@ -54,25 +105,7 @@ pub fn check_local_tool_and_lang_rules(
             SourceLoc::new(&doc.path, cfg_finding.span),
         ));
     }
-
-    if let (Some(min_cov), Some(decl)) =
-        (config.coverage.min_line_coverage, doc.coverage_fail_under)
-        && decl.floor_pct < min_cov
-    {
-        let v = ToolConfigViolation::PytestOrCoverageWeakened(
-            PytestCoverageIssue::CoverageFailUnderTooLow,
-        );
-        diags.push(rule_error(
-            "GF081",
-            format!(
-                "[{v}] `[tool.coverage.report] fail_under = {}` is below required `min_line_coverage = {min_cov}`",
-                decl.floor_pct
-            ),
-            v.remediation(),
-            SourceLoc::new(&doc.path, decl.span),
-        ));
-    }
-
+    check_coverage_fail_under(doc, config, &mut diags);
     Validation::<(), Diagnostic>::from_errors(diags)
 }
 

@@ -62,7 +62,8 @@ pub(super) fn classify_hook_call<'a>(
             if prop_name == "use" {
                 (obj_name == "React").then_some(("React.use", true))
             } else {
-                is_hook_identifier(prop_name).then(|| (node_text(func, source).trim(), false))
+                (obj_name == "React" && is_hook_identifier(prop_name))
+                    .then(|| (node_text(func, source).trim(), false))
             }
         }
         _ => None,
@@ -113,26 +114,78 @@ fn enclosing_hoc_or_hook_tester<'a>(
     Some((call, leaf))
 }
 
-fn infer_callable_name(fn_node: Node<'_>, source: &str) -> String {
-    let own = field_name_string(fn_node, "name", "", source);
-    if !own.is_empty() {
-        return own;
-    }
-    let holder = enclosing_hoc_or_hook_tester(fn_node, source)
-        .filter(|(_, leaf)| matches!(*leaf, "memo" | "forwardRef"))
-        .map_or(fn_node, |(call, _)| call);
-    if let Some(parent) = holder.parent() {
-        if parent.kind() == "variable_declarator" {
-            return field_name_string(parent, "name", "", source);
-        }
-        if parent.kind() == "assignment_expression" {
-            return field_name_string(parent, "left", "", source);
+fn unwrap_transparent_parents(mut node: Node<'_>) -> Node<'_> {
+    while let Some(parent) = node.parent() {
+        if matches!(
+            parent.kind(),
+            "parenthesized_expression" | "as_expression" | "satisfies_expression"
+        ) {
+            node = parent;
+        } else {
+            break;
         }
     }
-    String::new()
+    node
 }
 
-pub(super) fn classify_fn_node(fn_node: Node<'_>, source: &str) -> (EnclosingFnKind, String) {
+fn is_storybook_render_fn(fn_node: Node<'_>, source: &str, is_story_file: bool) -> bool {
+    if fn_node.kind() == "method_definition" {
+        let in_object = fn_node.parent().is_some_and(|p| p.kind() == "object");
+        let name = field_name_string(fn_node, "name", "", source);
+        return in_object && name == "render" && (is_story_file || returns_jsx_or_null(fn_node));
+    }
+    let holder = unwrap_transparent_parents(fn_node);
+    let Some(pair) = holder.parent().filter(|p| p.kind() == "pair") else {
+        return false;
+    };
+    let Some(key) = pair.child_by_field_name("key") else {
+        return false;
+    };
+    let key_txt = node_text(key, source).trim().trim_matches(['"', '\'']);
+    key_txt == "render" && (is_story_file || returns_jsx_or_null(fn_node))
+}
+
+fn is_exported_var_declarator(holder: Node<'_>) -> bool {
+    let Some(decl) = holder
+        .parent()
+        .filter(|p| p.kind() == "variable_declarator")
+    else {
+        return false;
+    };
+    decl.parent()
+        .and_then(|lex| lex.parent())
+        .is_some_and(|p| p.kind() == "export_statement")
+}
+
+fn infer_callable_name(fn_node: Node<'_>, source: &str) -> (String, bool) {
+    let own = field_name_string(fn_node, "name", "", source);
+    if !own.is_empty() {
+        return (own, false);
+    }
+    let hoc_or_fn = enclosing_hoc_or_hook_tester(fn_node, source)
+        .filter(|(_, leaf)| matches!(*leaf, "memo" | "forwardRef"))
+        .map_or(fn_node, |(call, _)| call);
+    let holder = unwrap_transparent_parents(hoc_or_fn);
+    if let Some(parent) = holder.parent() {
+        if parent.kind() == "variable_declarator" {
+            let exported = is_exported_var_declarator(holder);
+            return (field_name_string(parent, "name", "", source), exported);
+        }
+        if parent.kind() == "assignment_expression" {
+            return (field_name_string(parent, "left", "", source), false);
+        }
+    }
+    (String::new(), false)
+}
+
+pub(super) fn classify_fn_node(
+    fn_node: Node<'_>,
+    source: &str,
+    is_story_file: bool,
+) -> (EnclosingFnKind, String) {
+    if is_storybook_render_fn(fn_node, source, is_story_file) {
+        return (EnclosingFnKind::Component, String::from("render"));
+    }
     if fn_node.kind() == "method_definition" {
         return (EnclosingFnKind::PlainOrMethod, String::new());
     }
@@ -141,10 +194,12 @@ pub(super) fn classify_fn_node(fn_node: Node<'_>, source: &str) -> (EnclosingFnK
     }
     let wrapped_hoc = enclosing_hoc_or_hook_tester(fn_node, source)
         .is_some_and(|(_, leaf)| matches!(leaf, "memo" | "forwardRef"));
-    let name = infer_callable_name(fn_node, source);
+    let (name, is_exported_var) = infer_callable_name(fn_node, source);
     if is_hook_identifier(&name) {
         (EnclosingFnKind::CustomHook, name)
-    } else if wrapped_hoc || (is_pascal_case_name(&name) && returns_jsx_or_null(fn_node)) {
+    } else if wrapped_hoc
+        || (is_pascal_case_name(&name) && (is_exported_var || returns_jsx_or_null(fn_node)))
+    {
         (EnclosingFnKind::Component, name)
     } else {
         (EnclosingFnKind::PlainOrMethod, name)

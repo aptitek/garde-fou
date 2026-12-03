@@ -101,6 +101,8 @@ pub enum PandaViolation {
     ArbitraryOrPrimitive,
     /// Committed generated file inside `styled-system/`.
     CommittedStyledSystem,
+    /// Identical `cva()`/`sva()` `base` style map duplicated regardless of property key order.
+    DuplicateRecipeBase,
 }
 
 impl PandaViolation {
@@ -110,6 +112,7 @@ impl PandaViolation {
         match self {
             Self::ArbitraryOrPrimitive => "PANDA-ARBITRARY-OR-PRIMITIVE",
             Self::CommittedStyledSystem => "PANDA-GENERATED-COMMITTED",
+            Self::DuplicateRecipeBase => "PANDA-DUPLICATE-RECIPE-BASE",
         }
     }
 
@@ -122,6 +125,9 @@ impl PandaViolation {
             }
             Self::CommittedStyledSystem => {
                 "Remove generated `styled-system/` files from Git tracking and keep `styled-system/` in `.gitignore`."
+            }
+            Self::DuplicateRecipeBase => {
+                "DRY: Extract duplicated Panda CSS `base` style blocks into a shared recipe or base style helper instead of repeating identical key-value maps."
             }
         }
     }
@@ -140,6 +146,7 @@ pub enum M3eViolation {
     TouchTargetAndStateLayer,
 }
 
+#[rustfmt::skip]
 impl M3eViolation {
     /// Canonical `M3E-*` rule code.
     #[must_use]
@@ -156,18 +163,10 @@ impl M3eViolation {
     #[must_use]
     pub const fn remediation(self) -> &'static str {
         match self {
-            Self::TonalPairing => {
-                "Pair every MD3 surface token with its matching `on*` token (`primary` <-> `onPrimary`, `primaryContainer` <-> `onPrimaryContainer`, `errorContainer` <-> `onErrorContainer`)."
-            }
-            Self::SpringPhysicsMismatch => {
-                "Use `Effects` springs (`*Effects*` / `--motion-spring-*-effects`) for `opacity`/`color`/`bg` and `Spatial` springs (`*Spatial*`) only for geometry/transform."
-            }
-            Self::RawElevationShapeTypo => {
-                "Use MD3 `elevation.level0..5`, shape scale (`none`..`extraExtraLarge`, `full`), and typography roles (`display`/`headline`/`title`/`body`/`label`)."
-            }
-            Self::TouchTargetAndStateLayer => {
-                "Use MD3 state-layer tokens instead of arbitrary `_hover: { opacity }` and keep interactive targets `>= 48px` (`48dp`)."
-            }
+            Self::TonalPairing => "Pair every MD3 surface token with its matching `on*` token (`primary` <-> `onPrimary`, `primaryContainer` <-> `onPrimaryContainer`, `errorContainer` <-> `onErrorContainer`).",
+            Self::SpringPhysicsMismatch => "Use `Effects` springs (`*Effects*` / `--motion-spring-*-effects`) for `opacity`/`color`/`bg` and `Spatial` springs (`*Spatial*`) only for geometry/transform.",
+            Self::RawElevationShapeTypo => "Use MD3 `elevation.level0..5`, shape scale (`none`..`extraExtraLarge`, `full`), and typography roles (`display`/`headline`/`title`/`body`/`label`).",
+            Self::TouchTargetAndStateLayer => "Use MD3 state-layer tokens instead of arbitrary `_hover: { opacity }` and keep interactive targets `>= 48px` (`48dp`).",
         }
     }
 }

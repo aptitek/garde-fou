@@ -1,6 +1,11 @@
 //! Configuration, project overrides, SRP limits, and 6-domain policies.
 
-use alloc::{collections::BTreeSet, format, string::String, vec::Vec};
+use alloc::{
+    collections::{BTreeMap, BTreeSet},
+    format,
+    string::String,
+    vec::Vec,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::academic_violations::NotebookConfig;
@@ -10,6 +15,10 @@ use crate::clean_code::{CleanCodeConfig, TddConfig};
 use crate::commit_msg::CommitConfig;
 use crate::context::{FeatureId, FrameworkId, LanguageId};
 use crate::domains::DomainLayoutConfig;
+use crate::limits_override::{
+    LimitOverride, LimitsConfig, RepoPath, is_rule_disabled_for_path, overrides_canonical_fragment,
+    resolve_limits_for_path,
+};
 use crate::mutation::MutationConfig;
 pub use crate::policies::{
     ArchitectureConfig, CoverageConfig, ForbiddenRuleKind, ForbiddenRulesConfig, ScannerPolicy,
@@ -47,63 +56,6 @@ impl ProjectConfig {
     }
 }
 
-/// Quantitative SRP, complexity, struct-boolean, and DRY clone thresholds.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LimitsConfig {
-    /// Maximum number of lines allowed in a single source file (`GF001`).
-    pub max_file_lines: u32,
-    /// Maximum number of effective (non-blank) lines allowed per function or method (`GF002`).
-    pub max_function_lines: u32,
-    /// Maximum parameter count allowed per callable signature (`GF003`).
-    pub max_parameters: u32,
-    /// Maximum `McCabe` cyclomatic complexity allowed per callable (`GF005`).
-    pub max_cyclomatic_complexity: u32,
-    /// Maximum cognitive complexity (including nesting penalty) allowed per callable (`GF004`).
-    pub max_cognitive_complexity: u32,
-    /// Maximum control-flow nesting depth allowed per callable (`GF006`).
-    pub max_nesting_depth: u32,
-    /// Maximum import declarations allowed in a single file (`GF007`).
-    pub max_imports_per_file: u32,
-    /// Maximum methods allowed on a single class, trait, or `impl` block (`GF008`).
-    pub max_methods_per_type: u32,
-    /// Maximum direct `bool` fields allowed on a single `struct` / `class` (`GF009`).
-    pub max_struct_bools: u32,
-    /// Minimum effective lines before AST clone detection triggers (`GF020`).
-    pub min_clone_lines: u32,
-    /// Minimum AST node count before AST clone detection triggers (`GF020`).
-    pub min_clone_nodes: u32,
-    /// Minimum `MinHash` Jaccard similarity percentage (`0..=100`) for Type-3 clones (`GF020`).
-    pub min_clone_similarity_pct: u32,
-}
-
-impl LimitsConfig {
-    /// Returns Garde-fou's strict zero-debt dogfooding limits.
-    #[must_use]
-    pub const fn strict_defaults() -> Self {
-        Self {
-            max_file_lines: 250,
-            max_function_lines: 50,
-            max_parameters: 4,
-            max_cyclomatic_complexity: 10,
-            max_cognitive_complexity: 10,
-            max_nesting_depth: 4,
-            max_imports_per_file: 15,
-            max_methods_per_type: 10,
-            max_struct_bools: 2,
-            min_clone_lines: 15,
-            min_clone_nodes: 40,
-            min_clone_similarity_pct: 85,
-        }
-    }
-}
-
-impl Default for LimitsConfig {
-    fn default() -> Self {
-        Self::strict_defaults()
-    }
-}
-
 /// Top-level pure analyzer configuration consumed by `gf-rules` and `gf-engine` (zero booleans).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -112,6 +64,9 @@ pub struct Config {
     pub project: ProjectConfig,
     /// Quantitative SRP, complexity, struct-bool, and DRY clone thresholds.
     pub limits: LimitsConfig,
+    /// Per-scope limit overrides (`[limits.overrides."<glob>"]`).
+    #[serde(default)]
+    pub limit_overrides: BTreeMap<String, LimitOverride>,
     /// Six-domain directory layout and static asset ceiling (`[domains]`).
     pub domains: DomainLayoutConfig,
     /// Integrity lock policy (`[integrity]`, `GF070`).
@@ -157,6 +112,7 @@ impl Config {
         Self {
             project: ProjectConfig::empty(),
             limits: LimitsConfig::strict_defaults(),
+            limit_overrides: BTreeMap::new(),
             domains: DomainLayoutConfig::strict_defaults(),
             integrity: IntegrityConfig::defaults(),
             boundaries: Vec::new(),
@@ -177,6 +133,18 @@ impl Config {
         }
     }
 
+    /// Resolves effective [`LimitsConfig`] for `path`, applying any matching `[limits.overrides]`.
+    #[must_use]
+    pub fn effective_limits_for(&self, path: &RepoPath) -> LimitsConfig {
+        resolve_limits_for_path(self.limits, &self.limit_overrides, path)
+    }
+
+    /// Returns `true` when `rule_id` is explicitly relaxed for `path` in `[limits.overrides]`.
+    #[must_use]
+    pub fn is_rule_disabled_for(&self, path: &RepoPath, rule_id: &str) -> bool {
+        is_rule_disabled_for_path(&self.limit_overrides, path, rule_id)
+    }
+
     /// Resolves the effective [`WorkspaceArchetype`] for standalone single-file evaluation.
     #[must_use]
     pub const fn effective_archetype(&self) -> WorkspaceArchetype {
@@ -190,8 +158,8 @@ impl Config {
             .map(BoundaryRule::canonical_fragment)
             .collect();
         format!(
-            "lk={}|bnd=[{}]|{}|{}|{}|{}|{}|{}|{}|{}|{}",
-            self.integrity.require_lock,
+            "lk={}|bnd=[{}]|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            self.integrity.canonical_fragment(),
             bnd.join(";"),
             self.architecture.canonical_fragment(),
             self.clean_code.canonical_fragment(),
@@ -202,6 +170,7 @@ impl Config {
             self.rules.canonical_fragment(),
             self.sql.canonical_fragment(),
             self.notebook.canonical_fragment(),
+            overrides_canonical_fragment(&self.limit_overrides),
         )
     }
 

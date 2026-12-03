@@ -9,20 +9,32 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 /// Integrity lock policy (`[integrity]` in `garde-fou.toml`).
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IntegrityConfig {
     /// Require a cryptographically matching `garde.lock` alongside `garde-fou.toml`.
     pub require_lock: bool,
+    /// Arbitrary repository-relative paths or globs cryptographically sealed into `garde.lock` (`GF070`).
+    #[serde(default)]
+    pub locked_paths: Vec<String>,
 }
 
 impl IntegrityConfig {
-    /// Returns the default integrity policy (`require_lock = false`).
+    /// Returns the default integrity policy (`require_lock = false`, empty `locked_paths`).
     #[must_use]
     pub const fn defaults() -> Self {
         Self {
             require_lock: false,
+            locked_paths: Vec::new(),
         }
+    }
+
+    /// Deterministic fragment for `BLAKE3` cache keys.
+    #[must_use]
+    pub fn canonical_fragment(&self) -> String {
+        let mut sorted = self.locked_paths.clone();
+        sorted.sort();
+        format!("{}:[{}]", self.require_lock, sorted.join(","))
     }
 }
 

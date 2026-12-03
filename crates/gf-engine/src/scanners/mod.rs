@@ -2,6 +2,7 @@
 //! gates (`GF050`–`GF051`).
 
 pub mod gitleaks;
+pub mod gitleaks_ignore;
 pub mod mutation_ingest;
 mod mutation_polyglot;
 mod mutation_schema;
@@ -115,7 +116,7 @@ pub fn run_external_gates(
     let vulns_pol = effective_policy(config.scanners.vulns, options.strict_tools);
 
     let (secrets_res, vulns_res) = rayon::join(
-        || gitleaks::run_gitleaks(root, options.scope, secrets_pol),
+        || gitleaks::run_gitleaks(root, options.scope, secrets_pol, &config.ignore_paths),
         || osv::run_osv_scanner(root, options.scope, vulns_pol),
     );
 

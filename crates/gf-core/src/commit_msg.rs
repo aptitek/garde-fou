@@ -12,24 +12,17 @@ use crate::validation::Validation;
 const DEFAULT_TYPES: &[&str] = &[
     "feat", "fix", "refactor", "perf", "test", "docs", "build", "ci", "chore", "revert",
 ];
-
+#[rustfmt::skip]
 const VAGUE_DESCRIPTIONS: &[&str] = &[
-    "wip",
-    "update",
-    "updates",
-    "fix",
-    "fixes",
-    "test",
-    "tests",
-    "misc",
-    "changes",
-    "stuff",
-    "fix stuff",
-    "temp",
-    "tmp",
+    "wip", "update", "updates", "fix", "fixes", "test", "tests",
+    "misc", "changes", "stuff", "fix stuff", "temp", "tmp",
 ];
+const DEFAULT_MIN_SUBJECT_LENGTH: usize = 5;
+const fn default_min_subject_length() -> usize {
+    DEFAULT_MIN_SUBJECT_LENGTH
+}
 
-/// `[commit]` Conventional Commit policy configuration (`GF077`).
+/// `[commit]` / `[commits]` Conventional Commit policy configuration (`GF077`).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CommitConfig {
@@ -39,25 +32,35 @@ pub struct CommitConfig {
     pub allowed_scopes: Vec<String>,
     /// Maximum character length of the first commit header line.
     pub max_header_len: usize,
+    /// Require an explicit `(<scope>)` on every commit header (`GF077`).
+    #[serde(default)]
+    pub require_scope: bool,
+    /// Minimum character length of the subject description after `<type>(<scope>): `.
+    #[serde(default = "default_min_subject_length")]
+    pub min_subject_length: usize,
 }
 
 impl CommitConfig {
-    /// Returns standard Conventional Commits defaults (`max_header_len = 100`).
+    /// Returns standard Conventional Commits defaults (`max_header_len = 100`, `min_subject_length = 5`).
     #[must_use]
     pub fn strict_defaults() -> Self {
         Self {
             allowed_types: DEFAULT_TYPES.iter().map(|&s| String::from(s)).collect(),
             allowed_scopes: Vec::new(),
             max_header_len: 100,
+            require_scope: false,
+            min_subject_length: DEFAULT_MIN_SUBJECT_LENGTH,
         }
     }
 
     /// Deterministic fragment for `BLAKE3` cache keys.
     #[must_use]
+    #[rustfmt::skip]
     pub fn canonical_fragment(&self) -> String {
         format!(
-            "cm(t={:?},s={:?},h={})",
-            self.allowed_types, self.allowed_scopes, self.max_header_len
+            "cm(t={:?},s={:?},h={},rs={},ms={})",
+            self.allowed_types, self.allowed_scopes, self.max_header_len,
+            self.require_scope, self.min_subject_length,
         )
     }
 }
@@ -88,14 +91,10 @@ fn extract_header_line(raw: &str) -> Option<&str> {
         .find(|l| !l.trim().is_empty())
 }
 
+#[rustfmt::skip]
 fn is_single_kebab_scope(scope: &str) -> bool {
-    !scope.is_empty()
-        && !scope.starts_with('-')
-        && !scope.ends_with('-')
-        && !scope.contains("--")
-        && scope
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'/')
+    !scope.is_empty() && !scope.starts_with('-') && !scope.ends_with('-') && !scope.contains("--")
+        && scope.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'/')
 }
 
 fn is_valid_kebab_scope(scope: &str) -> bool {
@@ -121,24 +120,16 @@ fn parse_header_prefix(prefix: &str) -> Result<(&str, Option<&str>), &'static st
     }
 }
 
-fn check_type_and_scope(
-    commit_type: &str,
-    scope: Option<&str>,
-    cfg: &CommitConfig,
-    diags: &mut Vec<Diagnostic>,
-) {
-    if !cfg.allowed_types.iter().any(|t| t == commit_type) {
-        diags.push(commit_diag(
-            format!(
-                "invalid commit type `{commit_type}` (allowed: {})",
-                cfg.allowed_types.join(", ")
-            ),
-            "Prefix your commit with a Conventional Commit type such as `feat:`, `fix:`, `refactor:`, `test:`, or `docs:`.",
-            1,
-            0,
-        ));
-    }
+fn check_scope(scope: Option<&str>, cfg: &CommitConfig, diags: &mut Vec<Diagnostic>) {
     let Some(sc) = scope else {
+        if cfg.require_scope {
+            diags.push(commit_diag(
+                String::from("missing required commit scope (`[commits] require_scope = true`)"),
+                "Include an explicit lowercase scope in `<type>(<scope>): <description>`.",
+                0,
+                1,
+            ));
+        }
         return;
     };
     if !is_valid_kebab_scope(sc) {
@@ -165,14 +156,35 @@ fn check_type_and_scope(
     }
 }
 
-fn check_description(desc: &str, diags: &mut Vec<Diagnostic>) {
-    let char_len = u32::try_from(desc.chars().count()).unwrap_or(u32::MAX);
-    if char_len < 5 {
+fn check_type_and_scope(
+    commit_type: &str,
+    scope: Option<&str>,
+    cfg: &CommitConfig,
+    diags: &mut Vec<Diagnostic>,
+) {
+    if !cfg.allowed_types.iter().any(|t| t == commit_type) {
         diags.push(commit_diag(
-            format!("commit description `{desc}` is too short ({char_len} chars, min 5)"),
-            "Write a clear imperative description of at least 5 characters after `<type>: `.",
+            format!(
+                "invalid commit type `{commit_type}` (allowed: {})",
+                cfg.allowed_types.join(", ")
+            ),
+            "Prefix your commit with a Conventional Commit type such as `feat:`, `fix:`, `refactor:`, `test:`, or `docs:`.",
+            1,
+            0,
+        ));
+    }
+    check_scope(scope, cfg, diags);
+}
+
+fn check_description(desc: &str, min_len: usize, diags: &mut Vec<Diagnostic>) {
+    let min_u32 = u32::try_from(min_len).unwrap_or(u32::MAX);
+    let char_len = u32::try_from(desc.chars().count()).unwrap_or(u32::MAX);
+    if char_len < min_u32 {
+        diags.push(commit_diag(
+            format!("commit description `{desc}` is too short ({char_len} chars, min {min_u32})"),
+            "Write a clear imperative description meeting `min_subject_length` after `<type>: `.",
             char_len,
-            5,
+            min_u32,
         ));
         return;
     }
@@ -232,6 +244,6 @@ pub fn validate_commit_message(raw: &str, cfg: &CommitConfig) -> Validation<(), 
             0,
         )),
     }
-    check_description(after_colon.trim(), &mut diags);
+    check_description(after_colon.trim(), cfg.min_subject_length, &mut diags);
     Validation::<(), Diagnostic>::from_errors(diags)
 }

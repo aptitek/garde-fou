@@ -43,6 +43,7 @@ mod lang_rule_from;
 pub mod lang_rule_violation;
 pub mod language_meta;
 pub mod lcov;
+pub mod limits_override;
 pub mod managed_blocks;
 pub mod metrics;
 pub mod minecraft_tools;
@@ -62,6 +63,7 @@ pub mod skills_catalog;
 pub mod sql_tools;
 pub mod sql_types;
 pub mod sql_violations;
+pub mod tdd_config;
 pub mod tool_config_violations;
 pub mod tool_ingest;
 pub mod toolchain_mern_violations;
@@ -125,10 +127,11 @@ pub use {
     },
     config::{
         ArchitectureConfig, Config, CoverageConfig, ForbiddenRuleKind, ForbiddenRulesConfig,
-        LimitsConfig, ProjectConfig, ScannerPolicy, ScannersConfig,
+        ProjectConfig, ScannerPolicy, ScannersConfig,
     },
     context::{FeatureId, FrameworkId, LanguageId, ProjectContext},
     diagnostic::{Diagnostic, Severity, Span, SpanError},
+    limits_override::{LimitOverride, LimitsConfig},
 };
 pub use {
     agent_fragments::{

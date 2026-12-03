@@ -11,6 +11,7 @@ use gf_core::{
 };
 
 use crate::checks::{SourceLoc, rule_error as domain_diag};
+use crate::i18n_entropy::check_en_fr_copy_paste;
 
 #[derive(Clone, Copy)]
 struct LocaleEntry<'a> {
@@ -178,7 +179,8 @@ fn check_placeholder_parity(locale_docs: &[LocaleEntry<'_>], out: &mut Vec<Diagn
     }
 }
 
-/// Evaluates cross-file `Texte` / `i18n` symmetry, placeholder parity, key coverage, and JSX string purity (`GF062`).
+/// Evaluates cross-file `Texte` / `i18n` symmetry, placeholder parity, copy-paste entropy,
+/// key coverage, and JSX string purity (`GF062`).
 pub fn check_workspace_i18n(
     docs: &[UastDocument],
     ctx: &ProjectContext,
@@ -199,6 +201,9 @@ pub fn check_workspace_i18n(
     check_untranslated_jsx_strings(docs, config, &mut diags);
     check_locale_symmetry(&locale_docs, &all_keys, &mut diags);
     check_placeholder_parity(&locale_docs, &mut diags);
+    let pairs: Vec<(&UastDocument, &TexteDocument)> =
+        locale_docs.iter().map(|e| (e.doc, e.texte)).collect();
+    check_en_fr_copy_paste(&pairs, &mut diags);
     let mut sink = I18nSink {
         config,
         diags: &mut diags,

@@ -22,9 +22,11 @@ mod domain_checks;
 mod format_workspace_checks;
 mod governance_checks;
 mod i18n_checks;
+mod i18n_entropy;
 mod import_resolver;
 mod kiss_yagni_checks;
 mod mutation_checks;
+mod panda_ratchet_checks;
 mod rust_import_resolver;
 mod security_checks;
 mod sql_rls_plsql_checks;
@@ -113,16 +115,35 @@ fn into_sorted_diagnostics(validation: Validation<(), Diagnostic>) -> Vec<Diagno
     }
 }
 
+fn filter_disabled_rules(
+    validation: Validation<(), Diagnostic>,
+    config: &Config,
+) -> Validation<(), Diagnostic> {
+    if config.limit_overrides.is_empty() {
+        return validation;
+    }
+    match validation {
+        Validation::Valid(()) => Validation::Valid(()),
+        Validation::Invalid(diags) => Validation::<(), Diagnostic>::from_errors(
+            diags
+                .into_iter()
+                .filter(|d| !config.is_rule_disabled_for(&d.path, &d.rule_id))
+                .collect(),
+        ),
+    }
+}
+
 /// Evaluates all pure single-file rules applicatively without short-circuiting.
 #[must_use]
 pub fn evaluate_document_validated(
     doc: &UastDocument,
     config: &Config,
 ) -> Validation<(), Diagnostic> {
-    Validation::<(), Diagnostic>::collect_all([
+    let raw = Validation::<(), Diagnostic>::collect_all([
         check_local_srp_and_uast(doc, config),
         check_local_domains_and_fortress(doc, config),
-    ])
+    ]);
+    filter_disabled_rules(raw, config)
 }
 
 /// Evaluates all pure single-file rules and returns deterministically sorted diagnostics.
@@ -139,7 +160,7 @@ pub fn evaluate_workspace(
     ctx: &ProjectContext,
     config: &Config,
 ) -> Validation<(), Diagnostic> {
-    Validation::<(), Diagnostic>::collect_all([
+    let raw = Validation::<(), Diagnostic>::collect_all([
         check_type2_clones(docs, config),
         check_dead_exports(docs, ctx, config),
         check_docker_feature(docs, ctx),
@@ -153,11 +174,14 @@ pub fn evaluate_workspace(
         check_workspace_formats(docs),
         check_workspace_sql_migrations(docs),
         check_workspace_web_edge(docs, config),
+        panda_ratchet_checks::check_legacy_css_sunset(docs, config),
+        panda_ratchet_checks::check_workspace_duplicate_panda_bases(docs),
         check_workspace_academic(docs),
         toolchain_checks::check_workspace_toolchains_and_mern(docs, ctx),
         unity_checks::check_workspace_unity_and_3d(docs, ctx),
         check_architecture_purity(docs, config),
-    ])
+    ]);
+    filter_disabled_rules(raw, config)
 }
 
 /// Convenience wrapper returning sorted workspace-level diagnostics.

@@ -110,10 +110,18 @@ fn merge_sql(raw: Option<SqlSection>) -> Result<SqlConfig, EngineError> {
     })
 }
 
-fn merge_limits(raw: Option<LimitsSection>) -> Result<LimitsConfig, EngineError> {
+fn merge_limits(
+    raw: Option<LimitsSection>,
+) -> Result<
+    (
+        LimitsConfig,
+        std::collections::BTreeMap<String, gf_core::LimitOverride>,
+    ),
+    EngineError,
+> {
     let base = LimitsConfig::strict_defaults();
     let Some(s) = raw else {
-        return Ok(base);
+        return Ok((base, std::collections::BTreeMap::new()));
     };
     if let Some(pct) = s.clone_similarity_pct
         && !(1..=100).contains(&pct)
@@ -122,7 +130,7 @@ fn merge_limits(raw: Option<LimitsSection>) -> Result<LimitsConfig, EngineError>
             "min_clone_similarity_pct {pct} must be in 1..=100"
         )));
     }
-    Ok(LimitsConfig {
+    let limits = LimitsConfig {
         max_file_lines: s.file_lines.unwrap_or(base.max_file_lines),
         max_function_lines: s.function_lines.unwrap_or(base.max_function_lines),
         max_parameters: s.parameters.unwrap_or(base.max_parameters),
@@ -141,7 +149,8 @@ fn merge_limits(raw: Option<LimitsSection>) -> Result<LimitsConfig, EngineError>
         min_clone_similarity_pct: s
             .clone_similarity_pct
             .unwrap_or(base.min_clone_similarity_pct),
-    })
+    };
+    Ok((limits, s.overrides))
 }
 
 fn merge_domains(raw: Option<DomainsSection>) -> DomainLayoutConfig {
@@ -158,6 +167,7 @@ fn merge_domains(raw: Option<DomainsSection>) -> DomainLayoutConfig {
         contenus_globs: d.contenus_globs.unwrap_or(base.contenus_globs),
         asset_globs: d.asset_globs.unwrap_or(base.asset_globs),
         max_asset_bytes: d.max_asset_bytes.unwrap_or(base.max_asset_bytes),
+        legacy_css_sunset: d.legacy_css_sunset.unwrap_or(base.legacy_css_sunset),
     }
 }
 
@@ -170,7 +180,9 @@ fn parse_notebook_section(raw: Option<NotebookSection>) -> NotebookConfig {
 fn build_loaded_config(mut raw: RawManifest) -> Result<LoadedWorkspaceConfig, EngineError> {
     let mut analyzer = Config::strict_defaults();
     analyzer.project = parse_project_section(raw.project.take())?;
-    analyzer.limits = merge_limits(raw.limits.take())?;
+    let (limits, limit_overrides) = merge_limits(raw.limits.take())?;
+    analyzer.limits = limits;
+    analyzer.limit_overrides = limit_overrides;
     analyzer.domains = merge_domains(raw.domains.take());
     analyzer.integrity = merge_integrity(raw.integrity.take());
     analyzer.boundaries = merge_boundaries(core::mem::take(&mut raw.boundaries));

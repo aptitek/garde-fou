@@ -146,6 +146,8 @@ pub enum ReactViolation {
     MissingOrIndexJsxKey,
     /// `dangerouslySetInnerHTML`, `javascript:` URI, or unsafe `target="_blank"` (`REACT-NO-DANGEROUS-JSX`).
     DangerousJsx,
+    /// Unguarded `error.stack` rendered in JSX without a dev-mode check (`REACT-ERROR-BOUNDARY-STACK-LEAK`).
+    ErrorBoundaryStackLeak,
 }
 
 impl ReactViolation {
@@ -157,26 +159,21 @@ impl ReactViolation {
             Self::UnstableNestedComponent => "REACT-NO-UNSTABLE-NESTED-COMPONENT",
             Self::MissingOrIndexJsxKey => "REACT-JSX-KEY",
             Self::DangerousJsx => "REACT-NO-DANGEROUS-JSX",
+            Self::ErrorBoundaryStackLeak => "REACT-ERROR-BOUNDARY-STACK-LEAK",
         }
     }
 
     /// Actionable root-cause remediation snippet.
     #[must_use]
     pub const fn remediation(self) -> &'static str {
-        match self {
-            Self::RulesOfHooks => {
-                "Call React Hooks unconditionally at the top level of a React function component or custom `use*` Hook before any early `return` (only React 19 `use(...)` may run conditionally)."
-            }
-            Self::UnstableNestedComponent => {
-                "Hoist nested `PascalCase` component definitions to module scope and pass dynamic values via explicit `props`."
-            }
-            Self::MissingOrIndexJsxKey => {
-                "Provide a stable domain identifier `key={item.id}` on iterated JSX elements or `<Fragment key={item.id}>` — never omit `key`, use `<>`, or pass array `index`."
-            }
-            Self::DangerousJsx => {
-                "Avoid `dangerouslySetInnerHTML` and `javascript:` URLs; add `rel=\"noopener noreferrer\"` on external `<a target=\"_blank\">` links."
-            }
-        }
+        const REMS: [&str; 5] = [
+            "Call React Hooks unconditionally at the top level of a React function component or custom `use*` Hook before any early `return` (only React 19 `use(...)` may run conditionally).",
+            "Hoist nested `PascalCase` component definitions to module scope and pass dynamic values via explicit `props`.",
+            "Provide a stable domain identifier `key={item.id}` on iterated JSX elements or `<Fragment key={item.id}>` — never omit `key`, use `<>`, or pass array `index`.",
+            "Avoid `dangerouslySetInnerHTML` and `javascript:` URLs; add `rel=\"noopener noreferrer\"` on external `<a target=\"_blank\">` links.",
+            "Guard `error.stack` rendering inside React Error Boundaries with `import.meta.env.DEV` or `process.env.NODE_ENV !== 'production'`.",
+        ];
+        REMS[self as usize]
     }
 }
 

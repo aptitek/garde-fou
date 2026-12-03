@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use gf_core::{ArchitectureConfig, ForbiddenRuleKind, ForbiddenRulesConfig};
+use gf_core::{ArchitectureConfig, ForbiddenRuleKind, ForbiddenRulesConfig, LimitOverride};
 use serde::Deserialize;
 
 use crate::config_fortress::{
@@ -43,7 +43,7 @@ pub struct RawManifest {
     pub clean_code: Option<CleanCodeSection>,
     #[serde(default)]
     pub tdd: Option<TddSection>,
-    #[serde(default)]
+    #[serde(default, alias = "commits")]
     pub commit: Option<CommitSection>,
     #[serde(default)]
     pub agents: Option<AgentsSection>,
@@ -114,7 +114,6 @@ pub struct ProjectSection {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NotebookSection {
-    #[serde(default)]
     pub require_clean_outputs: Option<bool>,
 }
 
@@ -129,14 +128,13 @@ pub struct DomainsSection {
     pub contenus_globs: Option<Vec<String>>,
     pub asset_globs: Option<Vec<String>>,
     pub max_asset_bytes: Option<u64>,
+    pub legacy_css_sunset: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScannersSection {
-    #[serde(default)]
     pub secrets: Option<String>,
-    #[serde(default)]
     pub vulns: Option<String>,
 }
 
@@ -167,6 +165,8 @@ pub struct LimitsSection {
     pub clone_similarity_pct: Option<u32>,
     #[serde(rename = "max_struct_bools")]
     pub struct_bools: Option<u32>,
+    #[serde(default)]
+    pub overrides: BTreeMap<String, LimitOverride>,
 }
 
 /// `[rules]` toggle map validated strictly against the 8 known `forbid_*` keys.

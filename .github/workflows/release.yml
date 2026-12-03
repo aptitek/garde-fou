@@ -90,7 +90,7 @@ jobs:
           Copy-Item "README.md" "stage\README.md"
           Compress-Archive -Path "stage\garde.exe", "stage\README.md" -DestinationPath "dist\garde-${{ matrix.target }}.zip" -Force
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
           path: dist/garde-${{ matrix.target }}.${{ matrix.archive_ext }}
@@ -107,7 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: dist-*
           path: release-assets
@@ -126,13 +126,13 @@ jobs:
           )
 
       - name: Attest SLSA build provenance for release archives
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: "release-assets/garde-*"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: release-assets/*
           generate_release_notes: true

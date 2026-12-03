@@ -67,6 +67,7 @@ pub fn extract_xliff(path: &RepoPath, source: &str) -> Result<UastDocument, Pars
         keys,
         placeholders_by_key,
         forbidden_values: Vec::new(),
+        values_by_key: BTreeMap::new(),
     });
     Ok(doc)
 }

@@ -4,11 +4,14 @@
 use std::collections::BTreeSet;
 
 use gf_core::{
-    AgentsConfig, BoundaryRule, CleanCodeConfig, CommitConfig, CoverageConfig, IntegrityConfig,
-    MutationConfig, ScannerPolicy, TddConfig, TddParityGate, YagniRule, parse_extra_skill_spec,
+    AgentsConfig, BoundaryRule, CleanCodeConfig, CommitConfig, IntegrityConfig, ScannerPolicy,
+    TddConfig, TddParityGate, YagniRule, parse_extra_skill_spec,
 };
 use serde::Deserialize;
 
+pub use crate::config_gates::{
+    CoverageSection, MutationSection, SqlSection, parse_coverage_section, parse_mutation_section,
+};
 pub use crate::config_tools::{ToolsSection, merge_tools};
 use crate::types::EngineError;
 
@@ -16,6 +19,7 @@ use crate::types::EngineError;
 #[serde(deny_unknown_fields)]
 pub struct IntegritySection {
     pub require_lock: Option<bool>,
+    pub locked_paths: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -48,6 +52,7 @@ pub struct TddSection {
     pub forbid_assertion_free_tests: Option<bool>,
     pub require_companion: Option<bool>,
     pub require_stories: Option<bool>,
+    pub test_dirs: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -56,6 +61,8 @@ pub struct CommitSection {
     pub allowed_types: Option<Vec<String>>,
     pub allowed_scopes: Option<Vec<String>>,
     pub max_header_len: Option<usize>,
+    pub require_scope: Option<bool>,
+    pub min_subject_length: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -65,76 +72,6 @@ pub struct AgentsSection {
     pub remote_skills: Option<bool>,
     pub extra_skills: Option<Vec<String>>,
     pub disabled_skills: Option<Vec<String>>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CoverageSection {
-    #[serde(default)]
-    pub min_line_coverage: Option<u32>,
-    #[serde(default)]
-    pub min_branch_coverage: Option<u32>,
-    #[serde(default)]
-    pub max_crap_score: Option<u32>,
-    #[serde(default)]
-    pub lcov_path: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MutationSection {
-    #[serde(default)]
-    pub min_mutation_score: Option<u32>,
-    #[serde(default)]
-    pub zero_survivor_globs: Vec<String>,
-    #[serde(default)]
-    pub report_path: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SqlSection {
-    #[serde(default)]
-    pub dialect: Option<String>,
-    #[serde(default)]
-    pub allow_destructive_migrations: Option<bool>,
-}
-
-fn check_pct_bound(field: &str, pct: Option<u32>) -> Result<(), EngineError> {
-    if let Some(val) = pct
-        && val > 100
-    {
-        return Err(EngineError::InvalidConfig(format!(
-            "{field} {val} exceeds 100%"
-        )));
-    }
-    Ok(())
-}
-
-pub fn parse_coverage_section(raw: Option<CoverageSection>) -> Result<CoverageConfig, EngineError> {
-    let Some(cov) = raw else {
-        return Ok(CoverageConfig::empty());
-    };
-    check_pct_bound("min_line_coverage", cov.min_line_coverage)?;
-    check_pct_bound("min_branch_coverage", cov.min_branch_coverage)?;
-    Ok(CoverageConfig {
-        min_line_coverage: cov.min_line_coverage,
-        min_branch_coverage: cov.min_branch_coverage,
-        max_crap_score: cov.max_crap_score,
-        lcov_path: cov.lcov_path,
-    })
-}
-
-pub fn parse_mutation_section(raw: Option<MutationSection>) -> Result<MutationConfig, EngineError> {
-    let Some(m) = raw else {
-        return Ok(MutationConfig::empty());
-    };
-    check_pct_bound("min_mutation_score", m.min_mutation_score)?;
-    Ok(MutationConfig {
-        min_mutation_score: m.min_mutation_score,
-        zero_survivor_globs: m.zero_survivor_globs,
-        report_path: m.report_path,
-    })
 }
 
 fn toggle_set_flag<T: Ord>(set: &mut BTreeSet<T>, flag: T, opt: Option<bool>) {
@@ -147,9 +84,13 @@ fn toggle_set_flag<T: Ord>(set: &mut BTreeSet<T>, flag: T, opt: Option<bool>) {
 
 pub fn merge_integrity(raw: Option<IntegritySection>) -> IntegrityConfig {
     let base = IntegrityConfig::defaults();
-    raw.map_or(base, |s| IntegrityConfig {
+    let Some(s) = raw else {
+        return base;
+    };
+    IntegrityConfig {
         require_lock: s.require_lock.unwrap_or(base.require_lock),
-    })
+        locked_paths: s.locked_paths.unwrap_or(base.locked_paths),
+    }
 }
 
 pub fn merge_boundaries(raw: Vec<BoundarySection>) -> Vec<BoundaryRule> {
@@ -205,6 +146,9 @@ pub fn merge_tdd(raw: Option<TddSection>) -> TddConfig {
         TddParityGate::ComponentStories,
         s.require_stories,
     );
+    if let Some(dirs) = s.test_dirs {
+        cfg.test_dirs = dirs;
+    }
     cfg
 }
 
@@ -217,6 +161,8 @@ pub fn merge_commit(raw: Option<CommitSection>) -> CommitConfig {
         allowed_types: s.allowed_types.unwrap_or(base.allowed_types),
         allowed_scopes: s.allowed_scopes.unwrap_or(base.allowed_scopes),
         max_header_len: s.max_header_len.unwrap_or(base.max_header_len),
+        require_scope: s.require_scope.unwrap_or(base.require_scope),
+        min_subject_length: s.min_subject_length.unwrap_or(base.min_subject_length),
     }
 }
 

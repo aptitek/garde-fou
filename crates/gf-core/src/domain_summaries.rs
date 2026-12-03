@@ -129,6 +129,9 @@ pub struct TexteDocument {
     /// Canonical placeholder variable set per flattened key for cross-locale parity (`I18N-PLACEHOLDER-MISMATCH`).
     #[serde(default)]
     pub placeholders_by_key: BTreeMap<String, BTreeSet<String>>,
+    /// Raw string values per flattened key for cross-locale untranslated copy-paste detection (`GF062`).
+    #[serde(default)]
+    pub values_by_key: BTreeMap<String, String>,
 }
 
 /// Category of editorial purity issue in a Markdown/MDX document (`GF063` / `GF064`).

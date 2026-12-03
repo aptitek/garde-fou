@@ -3,24 +3,34 @@
 //! Cloudflare Workers / D1 / R2 / Wrangler, and Drizzle ORM (`GF061`, `GF080`, `GF081`).
 
 use gf_core::{
-    Config, Diagnostic, DomainLayoutConfig, RepoPath, SqlDialectKind, ToolConfigViolation,
-    WebEdgeConfigIssue,
+    Config, Diagnostic, DomainLayoutConfig, FrameworkId, RepoPath, SqlDialectKind,
+    ToolConfigViolation, WebEdgeConfigIssue,
 };
 use gf_parsers::{parse_source, parse_source_with_context};
 use gf_rules::evaluate_document;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
+fn eval_file_with_frameworks(
+    rel: &str,
+    src: &str,
+    hint: Option<SqlDialectKind>,
+    frameworks: &[FrameworkId],
+) -> Result<Vec<Diagnostic>, String> {
+    let path = RepoPath::new(rel).map_err(|e| e.to_string())?;
+    let mut cfg = Config::strict_defaults();
+    cfg.project.frameworks.extend(frameworks.iter().copied());
+    let doc = parse_source_with_context(&path, src, &DomainLayoutConfig::strict_defaults(), hint)
+        .map_err(|e| e.to_string())?;
+    Ok(evaluate_document(&doc, &cfg))
+}
+
 fn eval_file(
     rel: &str,
     src: &str,
     hint: Option<SqlDialectKind>,
 ) -> Result<Vec<Diagnostic>, String> {
-    let path = RepoPath::new(rel).map_err(|e| e.to_string())?;
-    let cfg = Config::strict_defaults();
-    let doc = parse_source_with_context(&path, src, &DomainLayoutConfig::strict_defaults(), hint)
-        .map_err(|e| e.to_string())?;
-    Ok(evaluate_document(&doc, &cfg))
+    eval_file_with_frameworks(rel, src, hint, &[])
 }
 
 fn has_code_at_line(diags: &[Diagnostic], code_tag: &str, line: u32) -> bool {
@@ -173,10 +183,11 @@ fn cloudflare_workers_and_drizzle_valid_vs_invalid_corpus() -> TestResult {
     );
 
     let invalid_worker = "import fs from \"node:fs\";\nimport { pgTable, real, integer } from \"drizzle-orm/pg-core\";\nexport interface Env {\n  readonly DB: { prepare(q: string): { bind(x: number): { run(): Promise<unknown> } } };\n  readonly BUCKET: { put(k: string, v: string): Promise<unknown> };\n}\nlet leakedCounter = 0;\nconst bootTimestamp = Date.now();\nexport const invoices = pgTable(\"invoices\", {\n  id: integer(\"id\").primaryKey(),\n  userId: integer(\"user_id\").references(() => invoices.id),\n  totalAmount: real(\"total_amount\"),\n});\nexport async function badHandler(\n  req: { cf: Record<string, unknown> },\n  env: Env,\n  db: { delete(t: unknown): Promise<unknown> },\n  sql: { raw(q: string): unknown },\n): Promise<unknown> {\n  leakedCounter += 1;\n  req.cf.colo = \"CDG\";\n  for (const id of [1, 2, 3]) {\n    await env.DB.prepare(\"INSERT INTO t VALUES (?)\").bind(id).run();\n  }\n  await env.BUCKET.put(\"../secrets/key.pem\", \"x\");\n  await db.delete(invoices);\n  const rawExpr = sql.raw(`SELECT * FROM invoices WHERE id = ${leakedCounter}`);\n  return { fs, bootTimestamp, rawExpr };\n}\n";
-    let diags = eval_file(
+    let diags = eval_file_with_frameworks(
         "src/bad_worker.ts",
         invalid_worker,
         Some(SqlDialectKind::CloudflareD1),
+        &[FrameworkId::CloudflareWorkers],
     )?;
     for (code, ln) in [
         ("[CF-FORBIDDEN-NODE-API]", 1),

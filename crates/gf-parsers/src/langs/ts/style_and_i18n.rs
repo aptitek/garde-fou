@@ -56,8 +56,9 @@ fn maybe_extract_asset_ref(unquoted: &str) -> Option<String> {
         return None;
     }
     let clean = trimmed.split(['?', '#']).next().unwrap_or(trimmed);
-    let ext = clean.rsplit('.').next().unwrap_or("");
-    (clean != ext && is_asset_extension(ext)).then(|| String::from(clean))
+    let (stem, ext) = clean.rsplit_once('.')?;
+    (!stem.is_empty() && !stem.ends_with('/') && is_asset_extension(ext))
+        .then(|| String::from(clean))
 }
 
 pub(super) fn unquote_literal(raw: &str) -> Option<&str> {

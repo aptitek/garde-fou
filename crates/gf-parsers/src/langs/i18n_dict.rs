@@ -96,6 +96,7 @@ struct DictAccumulator<'a> {
     is_arb: bool,
     keys: BTreeSet<String>,
     placeholders: BTreeMap<String, BTreeSet<String>>,
+    values: BTreeMap<String, String>,
     forbidden_values: Vec<TexteIssue>,
     lang_findings: Vec<LangRuleFinding>,
 }
@@ -107,6 +108,7 @@ impl<'a> DictAccumulator<'a> {
             is_arb,
             keys: BTreeSet::new(),
             placeholders: BTreeMap::new(),
+            values: BTreeMap::new(),
             forbidden_values: Vec::new(),
             lang_findings: Vec::new(),
         }
@@ -129,6 +131,7 @@ impl<'a> DictAccumulator<'a> {
             }
             let vars = audit_translation_value(prefix, s, sp, &mut self.lang_findings);
             self.placeholders.insert(String::from(prefix), vars);
+            self.values.insert(String::from(prefix), String::from(s));
         }
     }
 
@@ -191,6 +194,7 @@ pub fn extract_i18n_dictionary(
         forbidden_values: acc.forbidden_values,
         domain: String::new(),
         placeholders_by_key: acc.placeholders,
+        values_by_key: acc.values,
     });
     Ok(doc)
 }

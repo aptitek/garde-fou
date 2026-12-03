@@ -92,23 +92,29 @@ fn empty_staged_report(
     })
 }
 
+fn resolve_effective_config(
+    base: &Config,
+    context: &ProjectContext,
+    sql_hint: Option<gf_core::SqlDialectKind>,
+) -> (Config, String) {
+    let mut cfg = base.clone();
+    cfg.project.archetype = ArchetypeSetting::Explicit(context.archetype);
+    cfg.project.frameworks.clone_from(&context.frameworks);
+    cfg.project.features.clone_from(&context.features);
+    let key = sql_hint.map_or_else(
+        || cfg.canonical_string(),
+        |hint| format!("{}|ws_sql={}", cfg.canonical_string(), hint.as_str()),
+    );
+    (cfg, key)
+}
+
 /// Executes file discovery, parallel `v12` cache/parse pass, workspace rules, and external gates.
 pub fn execute_pipeline(env: &PipelineEnv<'_>) -> Result<CheckReport, EngineError> {
     let all_files = discover_files(env.root, ScanScope::All, env.config)?;
     let context = detect_project_context(env.root, &all_files, env.config);
-    let mut effective_config = env.config.clone();
-    effective_config.project.archetype = ArchetypeSetting::Explicit(context.archetype);
-    let sql_dialect_hint = detect_workspace_sql_dialect(env.root, effective_config.sql.dialect);
-    let effective_cfg_key = sql_dialect_hint.map_or_else(
-        || effective_config.canonical_string(),
-        |hint| {
-            format!(
-                "{}|ws_sql={}",
-                effective_config.canonical_string(),
-                hint.as_str()
-            )
-        },
-    );
+    let sql_dialect_hint = detect_workspace_sql_dialect(env.root, env.config.sql.dialect);
+    let (effective_config, effective_cfg_key) =
+        resolve_effective_config(env.config, &context, sql_dialect_hint);
     let staged_filter: Option<BTreeSet<RepoPath>> = (env.options.scope == ScanScope::StagedOnly)
         .then(|| discover_files(env.root, ScanScope::StagedOnly, &effective_config))
         .transpose()?

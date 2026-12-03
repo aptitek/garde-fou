@@ -34,25 +34,51 @@ fn split_stem_location(path: &str) -> StemLocation<'_> {
     StemLocation { dir, stem }
 }
 
+fn has_test_in_dir(dir: &str, stem: &str, non_empty_test_paths: &BTreeSet<&str>) -> bool {
+    for ext in ["ts", "tsx", "js", "jsx", "py", "rs"] {
+        let candidates = if dir.is_empty() {
+            [
+                format!("{stem}.test.{ext}"),
+                format!("{stem}.spec.{ext}"),
+                format!("{stem}_test.{ext}"),
+                format!("test_{stem}.{ext}"),
+            ]
+        } else {
+            [
+                format!("{dir}/{stem}.test.{ext}"),
+                format!("{dir}/{stem}.spec.{ext}"),
+                format!("{dir}/{stem}_test.{ext}"),
+                format!("{dir}/test_{stem}.{ext}"),
+            ]
+        };
+        if candidates
+            .iter()
+            .any(|cand| non_empty_test_paths.contains(cand.as_str()))
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn has_companion_test_file(
     doc_path: &str,
+    test_dirs: &[String],
     test_stems: &BTreeSet<String>,
     non_empty_test_paths: &BTreeSet<&str>,
 ) -> bool {
     let loc = split_stem_location(doc_path);
-    for ext in ["ts", "tsx", "js", "jsx", "py", "rs"] {
-        let colocated_test = if loc.dir.is_empty() {
-            format!("{}.test.{ext}", loc.stem)
-        } else {
-            format!("{}/{}.test.{ext}", loc.dir, loc.stem)
-        };
-        let colocated_spec = if loc.dir.is_empty() {
-            format!("{}.spec.{ext}", loc.stem)
-        } else {
-            format!("{}/{}.spec.{ext}", loc.dir, loc.stem)
-        };
-        if non_empty_test_paths.contains(colocated_test.as_str())
-            || non_empty_test_paths.contains(colocated_spec.as_str())
+    if has_test_in_dir(loc.dir, loc.stem, non_empty_test_paths) {
+        return true;
+    }
+    let sub_dir = loc.dir.split_once('/').map(|(_, rest)| rest);
+    for raw_dir in test_dirs {
+        let dir = raw_dir.trim_end_matches('/');
+        if has_test_in_dir(dir, loc.stem, non_empty_test_paths) {
+            return true;
+        }
+        if let Some(sub) = sub_dir
+            && has_test_in_dir(&format!("{dir}/{sub}"), loc.stem, non_empty_test_paths)
         {
             return true;
         }
@@ -109,7 +135,12 @@ fn check_companion_tests(
     for doc in docs {
         if requires_companion_test(doc, ctx, config)
             && doc.test_cases.is_empty()
-            && !has_companion_test_file(doc.path.as_str(), &test_stems, &non_empty_test_paths)
+            && !has_companion_test_file(
+                doc.path.as_str(),
+                &config.tdd.test_dirs,
+                &test_stems,
+                &non_empty_test_paths,
+            )
         {
             out.push(rule_error(
                 "GF076",

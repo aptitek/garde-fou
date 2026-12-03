@@ -5,6 +5,7 @@ use gf_core::{ContractDecl, ContractImpl, UastDocument};
 use tree_sitter::Node;
 
 use crate::cst::{count_named_kinds, field_name_string, node_span, node_text};
+use crate::langs::ts::routing::is_in_ambient_context;
 
 pub(super) fn normalize_contract_ident(raw: &str) -> &str {
     let clean = raw.trim().trim_start_matches(':').trim();
@@ -45,7 +46,12 @@ fn count_ts_interface_methods(body: Option<Node<'_>>) -> u32 {
     let mut fn_props = 0_u32;
     let mut cursor = b.walk();
     for ch in b.named_children(&mut cursor) {
+        let is_optional = {
+            let mut cc = ch.walk();
+            ch.children(&mut cc).any(|c| c.kind() == "?")
+        };
         if ch.kind() == "property_signature"
+            && !is_optional
             && ch
                 .child_by_field_name("type")
                 .is_some_and(|t| node_contains_kind(t, "function_type"))
@@ -143,6 +149,9 @@ fn push_ts_contract(
 }
 
 pub(super) fn record_ts_contracts(node: Node<'_>, source: &str, doc: &mut UastDocument) {
+    if is_in_ambient_context(node, false) {
+        return;
+    }
     let maybe_decl = match node.kind() {
         "interface_declaration" => push_ts_contract(
             node,

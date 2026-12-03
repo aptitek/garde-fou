@@ -10,8 +10,9 @@ use gf_core::{
 use crate::checks::{MetricErrorSpec, SourceLoc, build_metric_error, rule_error};
 
 pub fn check_types(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
-    let max_methods = config.limits.max_methods_per_type;
-    let max_bools = config.limits.max_struct_bools;
+    let limits = config.effective_limits_for(&doc.path);
+    let max_methods = limits.max_methods_per_type;
+    let max_bools = limits.max_struct_bools;
     let mut diags = Vec::new();
 
     for ty in &doc.types {
@@ -22,7 +23,7 @@ pub fn check_types(doc: &UastDocument, config: &Config) -> Validation<(), Diagno
                     "type `{}` defines {} methods (max {max_methods})",
                     ty.name, ty.method_count
                 ),
-                remediation: "Split this God type/impl into smaller single-responsibility types or focused trait implementations.",
+                remediation: "SRP: Split this God type/impl into smaller single-responsibility types, traits, or cohesive helper modules.",
                 measured: ty.method_count,
                 threshold: max_methods,
                 loc: SourceLoc::new(&doc.path, ty.span),

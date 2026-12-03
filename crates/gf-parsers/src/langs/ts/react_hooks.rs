@@ -10,11 +10,32 @@ use super::react_classify::{
 };
 use crate::cst::{node_span, node_text};
 
+const HF_COND_OR_LOOP: u8 = 1 << 0;
+const HF_AFTER_RETURN: u8 = 1 << 1;
+const HF_STORY_FILE: u8 = 1 << 2;
+
 #[derive(Clone, Copy)]
 struct HookWalkScope {
     enclosing: EnclosingFnKind,
-    in_conditional_or_loop: bool,
-    after_early_return: bool,
+    flags: u8,
+}
+
+impl HookWalkScope {
+    const fn in_conditional_or_loop(self) -> bool {
+        (self.flags & HF_COND_OR_LOOP) != 0
+    }
+    const fn after_early_return(self) -> bool {
+        (self.flags & HF_AFTER_RETURN) != 0
+    }
+    const fn is_story_file(self) -> bool {
+        (self.flags & HF_STORY_FILE) != 0
+    }
+    const fn with_cond_or_loop(self) -> Self {
+        Self {
+            flags: self.flags | HF_COND_OR_LOOP,
+            ..self
+        }
+    }
 }
 
 fn inspect_hook_call(
@@ -34,8 +55,8 @@ fn inspect_hook_call(
                 "React Hook `{hook_name}` called outside a React function component or custom `use*` Hook"
             ),
         ));
-    } else if !is_react19_use && (scope.in_conditional_or_loop || scope.after_early_return) {
-        let reason = if scope.after_early_return {
+    } else if !is_react19_use && (scope.in_conditional_or_loop() || scope.after_early_return()) {
+        let reason = if scope.after_early_return() {
             "after a conditional early `return`"
         } else {
             "inside a condition, loop, or `try`/`catch` block"
@@ -76,10 +97,7 @@ fn walk_conditional_node(
     if let Some(cond) = node.child_by_field_name("condition") {
         walk_react_hooks(cond, scope, source, out);
     }
-    let branched = HookWalkScope {
-        in_conditional_or_loop: true,
-        ..scope
-    };
+    let branched = scope.with_cond_or_loop();
     for field in ["consequence", "alternative"] {
         if let Some(arm) = node.child_by_field_name(field) {
             walk_react_hooks(arm, branched, source, out);
@@ -102,18 +120,14 @@ fn walk_children_with_flow(
             walk_react_hooks(lhs, scope, source, out);
         }
         if let Some(rhs) = node.child_by_field_name("right") {
-            let rhs_scope = HookWalkScope {
-                in_conditional_or_loop: true,
-                ..scope
-            };
-            walk_react_hooks(rhs, rhs_scope, source, out);
+            walk_react_hooks(rhs, scope.with_cond_or_loop(), source, out);
         }
         return;
     }
-    let child_scope = HookWalkScope {
-        in_conditional_or_loop: scope.in_conditional_or_loop
-            || FLOW_BRANCH_KINDS.contains(&node.kind()),
-        ..scope
+    let child_scope = if FLOW_BRANCH_KINDS.contains(&node.kind()) {
+        scope.with_cond_or_loop()
+    } else {
+        scope
     };
     let mut cursor = node.walk();
     for ch in node.children(&mut cursor) {
@@ -131,7 +145,7 @@ fn walk_hook_host_stmts(
     for stmt in body.named_children(&mut cursor) {
         walk_react_hooks(stmt, scope, source, out);
         if contains_own_early_exit(stmt) {
-            scope.after_early_return = true;
+            scope.flags |= HF_AFTER_RETURN;
         }
     }
 }
@@ -142,7 +156,7 @@ fn walk_fn_boundary(
     source: &str,
     out: &mut Vec<LangRuleFinding>,
 ) {
-    let (fn_kind, fn_name) = classify_fn_node(fn_node, source);
+    let (fn_kind, fn_name) = classify_fn_node(fn_node, source, parent_scope.is_story_file());
     if fn_kind == EnclosingFnKind::Component
         && is_pascal_case_name(&fn_name)
         && parent_scope.enclosing.is_hook_host()
@@ -157,8 +171,7 @@ fn walk_fn_boundary(
     }
     let inner_scope = HookWalkScope {
         enclosing: fn_kind,
-        in_conditional_or_loop: false,
-        after_early_return: false,
+        flags: parent_scope.flags & HF_STORY_FILE,
     };
     if let Some(params) = fn_node.child_by_field_name("parameters") {
         walk_react_hooks(params, inner_scope, source, out);
@@ -190,11 +203,15 @@ fn walk_react_hooks(
 }
 
 /// Extracts React 19 Hook rules (`REACT-RULES-OF-HOOKS`) and nested component violations (`GF080`).
-pub(super) fn extract_react_hooks(root: Node<'_>, source: &str, out: &mut Vec<LangRuleFinding>) {
+pub(super) fn extract_react_hooks(
+    root: Node<'_>,
+    source: &str,
+    is_story_file: bool,
+    out: &mut Vec<LangRuleFinding>,
+) {
     let root_scope = HookWalkScope {
         enclosing: EnclosingFnKind::ModuleRoot,
-        in_conditional_or_loop: false,
-        after_early_return: false,
+        flags: if is_story_file { HF_STORY_FILE } else { 0 },
     };
     walk_react_hooks(root, root_scope, source, out);
 }

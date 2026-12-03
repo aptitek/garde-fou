@@ -12,17 +12,10 @@ use crate::path::RepoPath;
 /// Canonical 1 MiB default size ceiling for static assets (`GF064`).
 pub const DEFAULT_MAX_ASSET_BYTES: u64 = 1_048_576;
 
+#[rustfmt::skip]
 const TEST_GLOBS: &[&str] = &[
-    "tests/**",
-    "**/tests/**",
-    "*.test.*",
-    "**/*.test.*",
-    "*.spec.*",
-    "**/*.spec.*",
-    "*_test.*",
-    "**/*_test.*",
-    "test_*.py",
-    "**/test_*.py",
+    "tests/**", "**/tests/**", "*.test.*", "**/*.test.*", "*.spec.*",
+    "**/*.spec.*", "*_test.*", "**/*_test.*", "test_*.py", "**/test_*.py",
 ];
 
 const ASSET_EXTENSIONS: &[&str] = &[
@@ -88,6 +81,9 @@ pub struct DomainLayoutConfig {
     pub asset_globs: Vec<String>,
     /// Maximum allowed size in bytes for a single static asset (`GF064`).
     pub max_asset_bytes: u64,
+    /// Monotonically decreasing list of legacy CSS files tolerated during Panda CSS migration (`GF061`).
+    #[serde(default)]
+    pub legacy_css_sunset: Vec<String>,
 }
 
 fn owned_strs(items: &[&str]) -> Vec<String> {
@@ -134,6 +130,7 @@ impl DomainLayoutConfig {
             contenus_globs: owned_strs(&["content/**", "courses/**", "docs/**", "src/content/**"]),
             asset_globs: owned_strs(&["assets/**", "public/**", "static/**", "src/assets/**"]),
             max_asset_bytes: DEFAULT_MAX_ASSET_BYTES,
+            legacy_css_sunset: Vec::new(),
         }
     }
 
@@ -141,7 +138,7 @@ impl DomainLayoutConfig {
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
         format!(
-            "dc={}|ds={}|df={}|dft={}|dt={}|dco={}|da={}|mab={}",
+            "dc={}|ds={}|df={}|dft={}|dt={}|dco={}|da={}|mab={}|lcs={}",
             self.code_globs.join(","),
             self.scripts_globs.join(","),
             self.forme_globs.join(","),
@@ -150,6 +147,7 @@ impl DomainLayoutConfig {
             self.contenus_globs.join(","),
             self.asset_globs.join(","),
             self.max_asset_bytes,
+            self.legacy_css_sunset.join(","),
         )
     }
 }

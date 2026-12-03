@@ -1,5 +1,6 @@
 //! Panda CSS build-time token discipline (`PANDA-*`) and Material Design 3 Expressive (`M3E-*`).
 
+use super::panda_recipes::{expected_md3_inks_for_role, normalize_md3_role};
 use super::style_and_i18n::{contains_raw_color, is_standalone_css_unit, unquote_literal};
 use crate::cst::{collect_syntax_errors, node_span, node_text, parse_with_language};
 use gf_core::{
@@ -23,19 +24,6 @@ const NON_GEOMETRIC_PROPS: &[&str] = &[
 const MD3_SHAPES: &[&str] = &[
     "none", "xs", "extraSmall", "sm", "small", "md", "medium",
     "lg", "large", "xl", "extraLarge", "2xl", "extraExtraLarge", "full",
-];
-#[rustfmt::skip]
-const SURFACE_INKS: &[&str] = &[
-    "onSurface", "onSurfaceVariant", "primary", "secondary", "tertiary", "error",
-];
-#[rustfmt::skip]
-const MD3_TONAL_PAIRS: &[(&str, &[&str])] = &[
-    ("primary", &["onPrimary"]), ("onPrimary", &["primary"]),
-    ("primaryContainer", &["onPrimaryContainer"]), ("secondary", &["onSecondary"]),
-    ("secondaryContainer", &["onSecondaryContainer"]), ("tertiary", &["onTertiary"]),
-    ("tertiaryContainer", &["onTertiaryContainer"]), ("error", &["onError"]),
-    ("errorContainer", &["onErrorContainer"]),
-    ("inverseSurface", &["inverseOnSurface", "inversePrimary"]),
 ];
 
 #[rustfmt::skip]
@@ -66,15 +54,18 @@ fn check_m3e_elevation_shape_typo(key: &str, val: &str, span: Span, out: &mut Ve
 
 #[rustfmt::skip]
 fn check_tonal_pair(bg_role: Option<(&str, Span)>, fg_role: Option<(&str, Span)>, out: &mut Vec<LangRuleFinding>) {
-    if let (Some((bg, _)), Some((fg, fg_span))) = (bg_role, fg_role)
-        && let Some(allowed) = expected_md3_inks(bg)
-        && !allowed.contains(&fg.rsplit('.').next().unwrap_or(fg))
-    {
-        out.push(LangRuleFinding::new(
-            M3eViolation::TonalPairing,
-            fg_span,
-            format!("MD3 tonal mismatch: surface `{bg}` requires `{allowed:?}`, found `{fg}`"),
-        ));
+    if let (Some((bg, _)), Some((fg, fg_span))) = (bg_role, fg_role) {
+        let surface_role = normalize_md3_role(bg);
+        let ink_role = normalize_md3_role(fg);
+        if let Some(allowed) = expected_md3_inks_for_role(&surface_role)
+            && !allowed.contains(&ink_role.as_str())
+        {
+            out.push(LangRuleFinding::new(
+                M3eViolation::TonalPairing,
+                fg_span,
+                format!("MD3 tonal mismatch: surface `{bg}` requires `{allowed:?}`, found `{fg}`"),
+            ));
+        }
     }
 }
 
@@ -106,16 +97,6 @@ fn is_arbitrary_or_primitive_value(val: &str) -> bool {
         return true;
     }
     !t.contains("var(--") && !t.contains("token(") && (contains_raw_color(t) || is_standalone_css_unit(t))
-}
-
-fn expected_md3_inks(bg: &str) -> Option<&'static [&'static str]> {
-    let role = bg.rsplit('.').next().unwrap_or(bg);
-    if role.starts_with("surface") {
-        return Some(SURFACE_INKS);
-    }
-    MD3_TONAL_PAIRS
-        .iter()
-        .find_map(|&(surf, inks)| (surf == role).then_some(inks))
 }
 
 #[rustfmt::skip]
@@ -213,7 +194,10 @@ fn inspect_panda_style_object(obj: Node<'_>, source: &str, out: &mut Vec<LangRul
 pub fn extract_panda_and_m3e(root: Node<'_>, source: &str, out: &mut Vec<LangRuleFinding>) {
     if root.kind() == "call_expression"
         && let Some(func) = root.child_by_field_name("function")
-        && matches!(node_text(func, source).trim(), "css" | "cva" | "sva")
+        && matches!(
+            node_text(func, source).trim(),
+            "css" | "cva" | "sva" | "defineRecipe" | "defineSlotRecipe"
+        )
         && let Some(args) = root.child_by_field_name("arguments")
     {
         let mut c = args.walk();

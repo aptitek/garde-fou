@@ -106,7 +106,7 @@ fn should_enforce_line_cap(doc: &UastDocument) -> bool {
 
 pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
     let mut diags = Vec::new();
-    let limits = config.limits;
+    let limits = config.effective_limits_for(&doc.path);
     if should_enforce_line_cap(doc) && doc.total_lines > limits.max_file_lines {
         diags.push(build_metric_error(MetricErrorSpec {
             rule_id: "GF001",
@@ -114,7 +114,7 @@ pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(),
                 "file `{}` has {} lines (max {})",
                 doc.path, doc.total_lines, limits.max_file_lines
             ),
-            remediation: "Split cohesive types or functions into focused submodules; never compact multiple statements onto single lines or delete tests/docs to reduce line count.",
+            remediation: "SRP: Split cohesive types or functions into focused submodules; never compact multiple statements onto single lines or delete tests/docs to reduce line count.",
             measured: doc.total_lines,
             threshold: limits.max_file_lines,
             loc: SourceLoc::new(&doc.path, doc.root.span),
@@ -130,7 +130,7 @@ pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(),
                 "file `{}` has {import_count} imports (max {})",
                 doc.path, limits.max_imports_per_file
             ),
-            remediation: "Reduce module fan-out by separating orchestration from domain logic into distinct modules instead of wildcard re-importing.",
+            remediation: "SRP: Reduce module fan-out by separating orchestration from domain logic into distinct modules instead of wildcard re-importing.",
             measured: import_count,
             threshold: limits.max_imports_per_file,
             loc: SourceLoc::new(&doc.path, span),
@@ -155,35 +155,35 @@ const fn callable_specs(callable: &CallableDecl, l: LimitsConfig) -> [CallableTh
             measured: callable.effective_lines,
             max: l.max_function_lines,
             label: "effective lines",
-            remediation: "Extract cohesive pure helper functions; never collapse formatting onto single lines to game line counts.",
+            remediation: "SRP: Extract cohesive pure helper functions into smaller units; never collapse formatting onto single lines to game line counts.",
         },
         CallableThresholdSpec {
             rule_id: "GF003",
             measured: callable.param_count,
             max: l.max_parameters,
             label: "parameters",
-            remediation: "Group cohesive parameters into a dedicated domain struct or context object; never pack unrelated positional values into raw tuples.",
+            remediation: "Parameter Object (SRP/KISS): Group cohesive parameters into a dedicated domain struct or options/context object; never pack unrelated positional values into raw tuples.",
         },
         CallableThresholdSpec {
             rule_id: "GF004",
             measured: callable.cognitive_complexity,
             max: l.max_cognitive_complexity,
             label: "cognitive complexity",
-            remediation: "Flatten nested control flow with early guard clauses (`return` / `?`) and extract pure single-purpose helpers.",
+            remediation: "DRY / KISS: Replace repetitive branching with lookup tables or discriminated unions, flatten nested control flow with guard clauses (`return` / `?`), and extract pure single-purpose helpers.",
         },
         CallableThresholdSpec {
             rule_id: "GF005",
             measured: callable.cyclomatic_complexity,
             max: l.max_cyclomatic_complexity,
             label: "cyclomatic complexity",
-            remediation: "Decompose multi-branch conditionals into smaller domain functions or declarative lookup tables.",
+            remediation: "DRY: Decompose multi-branch conditionals into declarative lookup tables, discriminated unions, or smaller domain functions.",
         },
         CallableThresholdSpec {
             rule_id: "GF006",
             measured: callable.max_nesting_depth,
             max: l.max_nesting_depth,
             label: "nesting depth",
-            remediation: "Invert outer conditions into early returns or extract inner loop/branch bodies into named helper functions.",
+            remediation: "KISS: Flatten deep nesting by inverting outer conditions into guard clauses / early returns, or extract inner loop/branch bodies into named helpers.",
         },
     ]
 }
@@ -191,10 +191,10 @@ const fn callable_specs(callable: &CallableDecl, l: LimitsConfig) -> [CallableTh
 fn check_single_callable(
     callable: &CallableDecl,
     path: &RepoPath,
-    config: &Config,
+    limits: LimitsConfig,
 ) -> Vec<Diagnostic> {
     let name = &callable.name;
-    callable_specs(callable, config.limits)
+    callable_specs(callable, limits)
         .into_iter()
         .filter(|s| s.measured > s.max)
         .map(|s| {
@@ -214,10 +214,11 @@ fn check_single_callable(
 }
 
 pub fn check_callables(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
+    let limits = config.effective_limits_for(&doc.path);
     let diags = doc
         .callables
         .iter()
-        .flat_map(|c| check_single_callable(c, &doc.path, config))
+        .flat_map(|c| check_single_callable(c, &doc.path, limits))
         .collect();
     Validation::<(), Diagnostic>::from_errors(diags)
 }

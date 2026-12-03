@@ -11,7 +11,9 @@ mod modules_and_types;
 mod mongoose_nosql;
 mod node_runtime;
 pub(crate) mod panda_m3e;
+mod panda_recipes;
 mod react_classify;
+mod react_error_boundary;
 mod react_hooks;
 mod react_router;
 pub mod routing;
@@ -80,13 +82,21 @@ fn run_ts_semantic_passes(
         doc,
     );
     if !ctx.is_dts {
-        extract_react_hooks(root, ctx.source, &mut doc.lang_rule_findings);
+        extract_react_hooks(
+            root,
+            ctx.source,
+            ctx.path.as_str().contains(".stories."),
+            &mut doc.lang_rule_findings,
+        );
+        if matches!(ctx.domain, DomainKind::Code | DomainKind::Forme) {
+            extract_panda_and_m3e(root, ctx.source, &mut doc.lang_rule_findings);
+            panda_recipes::extract_panda_recipe_bases(root, ctx.source, doc);
+        }
         if ctx.domain == DomainKind::Code {
             extract_ts_embedded_sql(root, ctx.source, &mut doc.lang_rule_findings);
-            extract_panda_and_m3e(root, ctx.source, &mut doc.lang_rule_findings);
+            extract_cloudflare_workers_rules(root, ctx.source, doc);
         }
         extract_react_router_rules(root, ctx.path, ctx.source, doc);
-        extract_cloudflare_workers_rules(root, ctx.source, doc);
         extract_drizzle_orm_rules(root, ctx.source, ctx.sql_dialect_hint, doc);
         node_runtime::extract_node_runtime_rules(root, ctx.source, ctx.domain, doc);
         express_guardrails::extract_express_guardrails(root, ctx.source, doc);
@@ -95,6 +105,11 @@ fn run_ts_semantic_passes(
     if ctx.supports_jsx {
         extract_jsx_semantics(root, ctx.source, false, doc);
         extract_jsx_iterator_keys(root, ctx.source, &mut doc.lang_rule_findings);
+        react_error_boundary::extract_error_boundary_hygiene(
+            root,
+            ctx.source,
+            &mut doc.lang_rule_findings,
+        );
         audit_jsx_tree_w3c_a11y(root, ctx.source, &mut doc.lang_rule_findings);
     }
 }

@@ -58,4 +58,7 @@ pub struct WebEdgeSummary {
     pub forme_spatial_motion_spans: Vec<Span>,
     /// `true` if this `Forme` stylesheet declares `@media (prefers-reduced-motion: reduce)`.
     pub forme_has_reduced_motion: bool,
+    /// Canonicalized commutative `(signature, span)` entries for Panda CSS `cva()`/`sva()` `base` blocks.
+    #[serde(default)]
+    pub panda_recipe_bases: Vec<(String, Span)>,
 }

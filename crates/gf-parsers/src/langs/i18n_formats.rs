@@ -138,6 +138,7 @@ pub fn extract_gettext_po(path: &RepoPath, source: &str) -> Result<UastDocument,
         forbidden_values: Vec::new(),
         domain: String::new(),
         placeholders_by_key: st.ph,
+        values_by_key: BTreeMap::new(),
     });
     Ok(doc)
 }
@@ -184,6 +185,7 @@ pub fn extract_fluent_ftl(path: &RepoPath, source: &str) -> Result<UastDocument,
         forbidden_values: Vec::new(),
         domain: String::new(),
         placeholders_by_key: ph,
+        values_by_key: BTreeMap::new(),
     });
     Ok(doc)
 }

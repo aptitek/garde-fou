@@ -99,75 +99,7 @@ impl Default for CleanCodeConfig {
     }
 }
 
-/// Optional 1:1 companion file parity gate under `[tdd]` (`GF076`).
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
-pub enum TddParityGate {
-    /// Require 1:1 unit test coverage (inline tests or companion test file) per `Code` module.
-    CompanionTest,
-    /// Require `.stories.tsx` companion per Atomic Design UI component.
-    ComponentStories,
-}
-
-impl TddParityGate {
-    /// Canonical compact token for deterministic cache hashing.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::CompanionTest => "companion",
-            Self::ComponentStories => "stories",
-        }
-    }
-}
-
-/// `[tdd]` configuration governing assertion integrity and companion parity (`GF076`).
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TddConfig {
-    /// Block tests with zero assertions, tautologies, or weak-only existence checks.
-    pub forbid_assertion_free_tests: bool,
-    /// Active 1:1 companion test and `.stories` gates.
-    pub parity_gates: BTreeSet<TddParityGate>,
-}
-
-impl TddConfig {
-    /// Strict default TDD configuration (`forbid_assertion_free_tests = true`).
-    #[must_use]
-    pub const fn strict_defaults() -> Self {
-        Self {
-            forbid_assertion_free_tests: true,
-            parity_gates: BTreeSet::new(),
-        }
-    }
-
-    /// Returns `true` when 1:1 companion test files are required (`GF076`).
-    #[must_use]
-    pub fn require_companion(&self) -> bool {
-        self.parity_gates.contains(&TddParityGate::CompanionTest)
-    }
-
-    /// Returns `true` when 1:1 `.stories` files are required for UI components (`GF076`).
-    #[must_use]
-    pub fn require_stories(&self) -> bool {
-        self.parity_gates.contains(&TddParityGate::ComponentStories)
-    }
-
-    /// Deterministic fragment for `BLAKE3` cache keys.
-    #[must_use]
-    pub fn canonical_fragment(&self) -> String {
-        let gates: Vec<&str> = self.parity_gates.iter().map(|g| g.as_str()).collect();
-        format!(
-            "tdd(af={},pg={})",
-            self.forbid_assertion_free_tests,
-            gates.join(","),
-        )
-    }
-}
-
-impl Default for TddConfig {
-    fn default() -> Self {
-        Self::strict_defaults()
-    }
-}
+pub use crate::tdd_config::{TddConfig, TddParityGate};
 
 /// Linter-suppression comment or unjustified attribute detected in CST (`GF070`).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
