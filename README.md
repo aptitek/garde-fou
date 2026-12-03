@@ -17,10 +17,10 @@
 
 Garde-fou compiles every supported language into a single `#![no_std]` Universal AST (`UAST`) and evaluates deterministic rules across three layers:
 
-- **Tier 1 — Native AST (`GF000`–`GF080`):** structural SRP metrics, Type-2 clone detection, dead exports, Tarjan DAG cycles, KISS/YAGNI/TDD checks (including anonymous tuple arity & global tuple unpacking), six-domain segregation, and native security/idiom rules across 24 languages (including Unity C#, ShaderLab/HLSL VR, and VRChat Udon).
+- **Tier 1 — Native AST (`GF000`–`GF080`):** structural SRP metrics (with explicit SRP/DRY/KISS/Parameter Object remediations), Type-2 clone detection, dead exports, Tarjan DAG cycles, KISS/YAGNI/TDD checks (including `tdd.test_dirs` companions & anonymous tuple arity), six-domain segregation (i18n copy-paste entropy, Panda CSS legacy sunset ratchet, MD3 tonal pairing, commutative `cva`/`sva` recipe `base` deduplication), React Error Boundary stack hygiene, and scoped framework rules across 24 languages (including Unity C#, ShaderLab/HLSL VR, and VRChat Udon).
 - **Tier 2 — Config hardening (`GF081`):** blocks weakening of `pyproject.toml`, `ruff.toml`, `tsconfig.json`, `mutants.toml`, `stryker*.json`, `infection.json5`, `.hadolint.yaml`, `.shellcheckrc`, `phpstan.neon`, and toolchains (`pnpm`/`uv`/Gradle `.kts`).
-- **Tier 3 — Ecosystem, Mutation & SARIF (`GF041`–`GF082`):** enforces 100% mutation testing (`cargo-mutants`, `Stryker`, `mutmut`, `gremlins`, `PITest`, `Stryker.NET`, `Infection`, `mutation_test`) and ingests `gitleaks`, `osv-scanner`, `ruff`, `mypy`, `oxlint`, `tsc`, `shellcheck`, `hadolint`, `yamllint`, `golangci-lint`, `phpstan`, and `dart analyze`.
-- **Agentic governance (`GF070`):** seals `garde-fou.toml` in `garde.lock` (`BLAKE3`) and synchronizes `AGENTS.md` + `.agents/skills/` via `garde sync`.
+- **Tier 3 — Ecosystem, Mutation & SARIF (`GF041`–`GF082`):** enforces 100% mutation testing (`cargo-mutants`, `Stryker`, `mutmut`, `gremlins`, `PITest`, `Stryker.NET`, `Infection`, `mutation_test`) and ingests `gitleaks` (honoring `paths.ignore_paths` and `.gitignore`), `osv-scanner`, `ruff`, `mypy`, `oxlint`, `tsc`, `shellcheck`, `hadolint`, `yamllint`, `golangci-lint`, `phpstan`, and `dart analyze`.
+- **Agentic governance (`GF070` / `GF077`):** seals `garde-fou.toml`, `.agents/skills/`, and arbitrary `[integrity] locked_paths` in `garde.lock` (`BLAKE3`), enforces `[commits]` scopes/subject length, and synchronizes `AGENTS.md` via `garde sync`.
 
 [Supported stack](https://github.com/ArchiPiXL/garde-fou/wiki/Supported-Stack) · [Six domains](https://github.com/ArchiPiXL/garde-fou/wiki/Six-Domains) · [Rule catalog (`GF000`–`GF082`)](https://github.com/ArchiPiXL/garde-fou/wiki/Rule-Catalog)
 
@@ -52,6 +52,34 @@ garde check --staged --format agent     # Fast incremental check for pre-commit 
 garde check --watch                     # Real-time watch mode on save
 garde tui                               # 3-tab interactive cockpit (Diagnostics, Config, Cache)
 garde sync                              # Sync AGENTS.md, .agents/skills/, and garde.lock
+```
+
+## Advanced configuration (`garde-fou.toml`)
+
+```toml
+[limits.overrides."*.stories.tsx"]
+max_file_lines = 500
+disabled_rules = ["GF064", "GF073"]
+
+[limits.overrides."tests/**"]
+max_file_lines = 400
+disabled_rules = ["GF073"]
+
+[tdd]
+require_companion = true
+test_dirs = ["tests/unit", "tests"]
+
+[commits]
+allowed_scopes = ["tokens", "button", "ci"]
+require_scope = true
+min_subject_length = 15
+
+[integrity]
+require_lock = true
+locked_paths = ["eslint.config.js", "Taskfile.yml", "mise.toml", ".husky/**"]
+
+[domains]
+legacy_css_sunset = ["styles/legacy-reset.css"]
 ```
 
 ## Documentation (Wiki)
