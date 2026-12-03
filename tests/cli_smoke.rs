@@ -35,7 +35,7 @@ fn cli_init_no_cache_and_cache_hit_succeed() -> Result<(), Box<dyn std::error::E
     )?;
 
     let init = Command::new(garde_bin())
-        .args(["init", "--offline"])
+        .args(["init", "--offline", "--scaffold"])
         .current_dir(&dir)
         .output()?;
     assert!(init.status.success());

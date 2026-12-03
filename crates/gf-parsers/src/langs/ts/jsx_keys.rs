@@ -64,6 +64,38 @@ fn expr_references_ident(node: Node<'_>, ident: &str, source: &str) -> bool {
         .any(|ch| expr_references_ident(ch, ident, source))
 }
 
+fn has_non_index_dynamic_expr(node: Node<'_>, ident: &str, source: &str) -> bool {
+    match node.kind() {
+        "identifier" => node_text(node, source).trim() != ident,
+        "member_expression" | "subscript_expression" | "call_expression" => {
+            !expr_references_ident(node, ident, source)
+        }
+        _ => {
+            let mut cursor = node.walk();
+            node.named_children(&mut cursor)
+                .any(|ch| has_non_index_dynamic_expr(ch, ident, source))
+        }
+    }
+}
+
+fn is_composite_key_with_stable_id(val_node: Node<'_>, idx_name: &str, source: &str) -> bool {
+    let inner = val_node.named_child(0).map_or(val_node, peel_parens);
+    match inner.kind() {
+        "template_string" => {
+            let mut cursor = inner.walk();
+            inner
+                .named_children(&mut cursor)
+                .filter(|c| c.kind() == "template_substitution")
+                .any(|sub| {
+                    !expr_references_ident(sub, idx_name, source)
+                        && has_non_index_dynamic_expr(sub, idx_name, source)
+                })
+        }
+        "binary_expression" => has_non_index_dynamic_expr(inner, idx_name, source),
+        _ => false,
+    }
+}
+
 fn find_key_attribute<'a>(tag_holder: Node<'a>, source: &str) -> Option<Node<'a>> {
     let mut cursor = tag_holder.walk();
     tag_holder.named_children(&mut cursor).find(|&child| {
@@ -105,6 +137,7 @@ fn verify_element_key_prop(
     };
     if let (Some(idx_name), Some(val_node)) = (index_ident, key_attr.named_child(1))
         && expr_references_ident(val_node, idx_name, source)
+        && !is_composite_key_with_stable_id(val_node, idx_name, source)
     {
         out.push(LangRuleFinding::new(
             ReactViolation::MissingOrIndexJsxKey,

@@ -107,6 +107,14 @@ pub struct InitModeFlags {
     pub yes: bool,
 }
 
+/// Scaffolding mode control for `garde init`.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Args)]
+pub struct InitScaffoldFlags {
+    /// Emit starter templates even when adopting an existing repository.
+    #[arg(long)]
+    pub scaffold: bool,
+}
+
 /// Arguments for `garde init`.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Args)]
 pub struct InitArgs {
@@ -134,6 +142,9 @@ pub struct InitArgs {
     /// Interactive / non-interactive mode switches.
     #[command(flatten)]
     pub mode: InitModeFlags,
+    /// Opt-in scaffolding switch for existing repositories.
+    #[command(flatten)]
+    pub scaffold: InitScaffoldFlags,
     /// Skip running `git init -b main`.
     #[arg(long)]
     pub no_git: bool,

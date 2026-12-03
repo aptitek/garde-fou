@@ -210,14 +210,11 @@ fn scaffold_ts_stack_and_check(
 ) -> Result<Vec<gf_core::Diagnostic>, Box<dyn std::error::Error>> {
     let dir = fresh_ts_dir(slug)?;
     run_init(&InitRequest {
-        root: dir.clone(),
         project_name: Some(String::from(slug)),
-        archetype: None,
         languages: BTreeSet::from([LanguageId::TypeScript]),
         features,
         frameworks,
-        run_git_init: true,
-        linked_packages: Vec::new(),
+        ..InitRequest::for_path(dir.clone())
     })?;
     let toml_raw = fs::read_to_string(dir.join("garde-fou.toml"))?;
     assert!(toml_raw.contains("[tools.typescript]"));

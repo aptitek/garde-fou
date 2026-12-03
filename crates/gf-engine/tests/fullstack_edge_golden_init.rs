@@ -46,6 +46,7 @@ fn golden_invariant_fullstack_edge_react_router_workers_drizzle_panda_m3e_w3c() 
         features: BTreeSet::from([FeatureId::Ui, FeatureId::PandaCss, FeatureId::Material3Expressive, FeatureId::W3c]),
         frameworks: BTreeSet::from([FrameworkId::ReactRouter, FrameworkId::CloudflareWorkers, FrameworkId::Drizzle]),
         run_git_init: true,
+            scaffold: false,
             linked_packages: Vec::new(),
     };
     let init_rep = run_init(&req)?;
@@ -80,6 +81,7 @@ fn golden_invariant_astro_ui_w3c_content_stack() -> TestResult {
         features: BTreeSet::from([FeatureId::Ui, FeatureId::W3c, FeatureId::Content]),
         frameworks: BTreeSet::from([FrameworkId::Astro]),
         run_git_init: true,
+        scaffold: false,
         linked_packages: Vec::new(),
     };
     let init_rep = run_init(&req)?;

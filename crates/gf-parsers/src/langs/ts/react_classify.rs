@@ -178,6 +178,27 @@ fn infer_callable_name(fn_node: Node<'_>, source: &str) -> (String, bool) {
     (String::new(), false)
 }
 
+fn is_exported_fn_decl(fn_node: Node<'_>) -> bool {
+    fn_node
+        .parent()
+        .is_some_and(|p| p.kind() == "export_statement")
+}
+
+fn has_react_return_type(fn_node: Node<'_>, source: &str) -> bool {
+    let Some(ret) = fn_node.child_by_field_name("return_type") else {
+        return false;
+    };
+    let text = node_text(ret, source);
+    ["ReactElement", "ReactNode", "JSX.Element", "ReactPortal"]
+        .iter()
+        .any(|tok| text.contains(tok))
+}
+
+fn is_component_candidate(fn_node: Node<'_>, name: &str, is_exported: bool, source: &str) -> bool {
+    is_pascal_case_name(name)
+        && (is_exported || has_react_return_type(fn_node, source) || returns_jsx_or_null(fn_node))
+}
+
 pub(super) fn classify_fn_node(
     fn_node: Node<'_>,
     source: &str,
@@ -195,11 +216,10 @@ pub(super) fn classify_fn_node(
     let wrapped_hoc = enclosing_hoc_or_hook_tester(fn_node, source)
         .is_some_and(|(_, leaf)| matches!(leaf, "memo" | "forwardRef"));
     let (name, is_exported_var) = infer_callable_name(fn_node, source);
+    let is_exported = is_exported_var || is_exported_fn_decl(fn_node);
     if is_hook_identifier(&name) {
         (EnclosingFnKind::CustomHook, name)
-    } else if wrapped_hoc
-        || (is_pascal_case_name(&name) && (is_exported_var || returns_jsx_or_null(fn_node)))
-    {
+    } else if wrapped_hoc || is_component_candidate(fn_node, &name, is_exported, source) {
         (EnclosingFnKind::Component, name)
     } else {
         (EnclosingFnKind::PlainOrMethod, name)

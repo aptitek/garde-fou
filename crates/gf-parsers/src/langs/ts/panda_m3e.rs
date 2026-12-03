@@ -31,7 +31,12 @@ fn is_valid_m3e_elevation(t: &str) -> bool {
     t == "none"
         || t.contains("elevation.level")
         || t.contains("--elevation-level")
-        || matches!(t, "level0" | "level1" | "level2" | "level3" | "level4" | "level5")
+        || matches!(
+            t,
+            "level0" | "level1" | "level2" | "level3" | "level4" | "level5"
+                | "elevation0" | "elevation1" | "elevation2" | "elevation3" | "elevation4"
+                | "elevation5"
+        )
 }
 
 #[rustfmt::skip]
@@ -70,8 +75,18 @@ fn check_tonal_pair(bg_role: Option<(&str, Span)>, fg_role: Option<(&str, Span)>
 }
 
 #[rustfmt::skip]
+fn has_direct_sub_one_opacity(obj: Node<'_>, source: &str) -> bool {
+    let mut c = obj.walk();
+    obj.named_children(&mut c).any(|ch| {
+        let (Some(k), Some(v)) = (ch.child_by_field_name("key"), ch.child_by_field_name("value")) else { return false };
+        node_text(k, source).trim().trim_matches(['"', '\'']) == "opacity"
+            && node_text(v, source).trim().trim_matches(['"', '\'']).parse::<f32>().map_or(true, |n| n < 1.0)
+    })
+}
+
+#[rustfmt::skip]
 fn inspect_nested_panda_object(key: &str, v_node: Node<'_>, source: &str, out: &mut Vec<LangRuleFinding>) {
-    if key == "_hover" && node_text(v_node, source).contains("opacity") {
+    if key == "_hover" && has_direct_sub_one_opacity(v_node, source) {
         out.push(LangRuleFinding::new(
             M3eViolation::TouchTargetAndStateLayer,
             node_span(v_node),
@@ -140,7 +155,7 @@ fn is_sub_48dp_target(key: &str, val: &str) -> bool {
 }
 
 fn inspect_panda_scalar_pair(key: &str, val_str: &str, span: Span, out: &mut Vec<LangRuleFinding>) {
-    if is_arbitrary_or_primitive_value(val_str) {
+    if !key.starts_with("--") && is_arbitrary_or_primitive_value(val_str) {
         out.push(LangRuleFinding::new(
             PandaViolation::ArbitraryOrPrimitive,
             span,

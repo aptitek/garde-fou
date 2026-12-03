@@ -67,6 +67,7 @@ fn golden_init_for_mern_kotlin_python_and_nodejs_pass_fresh_check_with_zero_viol
             features: BTreeSet::new(),
             frameworks: case.fws.iter().copied().collect::<BTreeSet<_>>(),
             run_git_init: false,
+            scaffold: false,
             linked_packages: Vec::new(),
         };
         run_init_with_sync_mode(&req, SkillsFetchMode::Offline)?;

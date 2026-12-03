@@ -125,6 +125,7 @@ impl WizardModel {
             features,
             frameworks,
             run_git_init: self.run_git_init,
+            scaffold: false,
             linked_packages: Vec::new(),
         }
     }

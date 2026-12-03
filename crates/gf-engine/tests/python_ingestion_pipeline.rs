@@ -234,6 +234,7 @@ fn golden_invariant_python_fastapi_docker_passes_all_three_tiers()
         features: BTreeSet::from([FeatureId::Docker]),
         frameworks: BTreeSet::from([FrameworkId::FastApi]),
         run_git_init: true,
+        scaffold: false,
         linked_packages: Vec::new(),
     })?;
     let report = run_check_with_options(&dir, &CheckOptions::new(ScanScope::All, true))?;

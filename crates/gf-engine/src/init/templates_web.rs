@@ -182,8 +182,8 @@ fn render_test_ts(has_i18n: bool) -> String {
 
 #[rustfmt::skip]
 fn storybook_atom_files() -> [(String, String); 3] {
-    let atom = "export interface ActionButtonProps {\n  readonly label: string;\n}\n\nexport function ActionButton({ label }: ActionButtonProps) {\n  return <button type=\"button\" className=\"app-shell\">{label}</button>;\n}\n";
-    let story = "import { ActionButton, type ActionButtonProps } from \"./ActionButton\";\n\nexport default {\n  title: \"Atoms/ActionButton\",\n  component: ActionButton,\n};\n\nexport const Primary: { readonly args: ActionButtonProps } = {\n  args: { label: \"Primary\" },\n};\n";
+    let atom = "interface ActionButtonProps {\n  readonly label: string;\n}\n\nexport function ActionButton({ label }: ActionButtonProps) {\n  return <button type=\"button\" className=\"app-shell\">{label}</button>;\n}\n";
+    let story = "import { ActionButton } from \"./ActionButton\";\n\nexport default {\n  title: \"Atoms/ActionButton\",\n  component: ActionButton,\n};\n\nexport const Primary = {\n  args: { label: \"Primary\" },\n};\n";
     let test = "import { expect, test } from \"vitest\";\nimport { ActionButton } from \"./ActionButton\";\n\ntest(\"builds ActionButton element with explicit label\", () => {\n  const element = ActionButton({ label: \"Confirm\" });\n  expect(element.props.children).toBe(\"Confirm\");\n});\n";
     [
         (String::from("src/components/atoms/ActionButton.tsx"), String::from(atom)),

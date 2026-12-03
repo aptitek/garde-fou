@@ -104,7 +104,7 @@ export const compute = async (x: number, pair: [string, boolean]): Promise<numbe
     assert_eq!(doc.imports[2].module_source, "./lazy");
     assert_eq!(doc.imports[3].module_source, "./legacy");
     assert_eq!(doc.types[0].bool_field_count, 3);
-    assert_eq!(doc.callables[0].param_count, 3);
+    assert_eq!(doc.callables[0].param_count, 2);
     assert!(
         doc.effect_sightings
             .iter()

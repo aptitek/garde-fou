@@ -8,7 +8,7 @@ use gf_core::{
     ArchetypeSetting, Config, Diagnostic, LockStatus, ProjectContext, RepoPath, UastDocument,
     Validation,
 };
-use gf_rules::{check_agentic_governance, check_lock_integrity, evaluate_workspace_sorted};
+use gf_rules::{check_agentic_governance, check_lock_integrity};
 use rayon::prelude::*;
 
 use crate::adapters::{AdapterCtx, run_language_tool_adapters};
@@ -201,11 +201,12 @@ fn assemble_report(
         &docs,
     )?);
 
-    let ws_diags = evaluate_workspace_sorted(&docs, &inputs.context, inputs.config)
-        .into_iter()
-        .chain(crate::unity_dep_graph::check_interproject_unity_deps(
-            env.root, &docs,
-        ));
+    let ws_diags = crate::ignored_graph::evaluate_workspace_filtered(
+        env.root,
+        &docs,
+        &inputs.context,
+        inputs.config,
+    );
     extend_filtered(&mut diagnostics, inputs.staged_filter, ws_diags);
     diagnostics.sort();
 

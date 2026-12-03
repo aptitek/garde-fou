@@ -142,7 +142,7 @@ pub use {
     boundaries::{BoundaryRule, IntegrityConfig, LockStatus, default_atomic_design_boundaries},
     clean_code::{
         BypassFinding, CleanCodeConfig, ContractDecl, ContractImpl, KissYagniFinding,
-        KissYagniKind, TddConfig, TddParityGate, TestCaseSummary, YagniRule,
+        KissYagniKind, ReactPropsBoolPolicy, TddConfig, TddParityGate, TestCaseSummary, YagniRule,
     },
     commit_msg::{CommitConfig, validate_commit_message},
     compiled_tools::{

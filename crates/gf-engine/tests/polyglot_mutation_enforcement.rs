@@ -165,6 +165,7 @@ fn agents_md_and_init_templates_enforce_mutation_stack_for_relevant_languages() 
         features: feats,
         frameworks: BTreeSet::new(),
         run_git_init: false,
+        scaffold: false,
         linked_packages: Vec::new(),
     };
     gf_engine::run_init(&req)?;

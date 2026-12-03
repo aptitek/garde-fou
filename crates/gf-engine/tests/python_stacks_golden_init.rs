@@ -38,6 +38,7 @@ fn golden_init_for_django_nicegui_and_pytorch_langchain_pass_with_zero_violation
             features: BTreeSet::new(),
             frameworks: fws.iter().copied().collect(),
             run_git_init: false,
+            scaffold: false,
             linked_packages: Vec::new(),
         };
         run_init_with_sync_mode(&req, SkillsFetchMode::Offline)?;

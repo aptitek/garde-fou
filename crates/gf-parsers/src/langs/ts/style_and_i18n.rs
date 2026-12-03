@@ -15,12 +15,29 @@ fn is_hex_color_token(tok: &str) -> bool {
     matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+#[rustfmt::skip]
+fn contains_css_color_fn(lower: &str) -> bool {
+    let bytes = lower.as_bytes();
+    ["rgb(", "rgba(", "hsl(", "hsla(", "oklch(", "oklab("].iter().any(|pfx| {
+        lower.match_indices(pfx).any(|(i, _)| {
+            i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || matches!(bytes[i - 1], b'_' | b'-'))
+        })
+    })
+}
+
+#[rustfmt::skip]
+fn looks_like_glsl_shader(lower: &str) -> bool {
+    ["gl_fragcolor", "gl_position", "precision mediump", "precision highp", "vec2(", "vec3(", "vec4("]
+        .iter()
+        .any(|kw| lower.contains(kw))
+}
+
 pub(super) fn contains_raw_color(val: &str) -> bool {
     let lower = val.to_ascii_lowercase();
-    if ["rgb(", "rgba(", "hsl(", "hsla(", "oklch(", "oklab("]
-        .iter()
-        .any(|fn_pfx| lower.contains(fn_pfx))
-    {
+    if looks_like_glsl_shader(&lower) {
+        return false;
+    }
+    if contains_css_color_fn(&lower) {
         return true;
     }
     if lower.contains("http://") || lower.contains("https://") {
@@ -157,6 +174,13 @@ fn handle_import_string(val: &str, span: gf_core::Span, doc: &mut UastDocument) 
     }
 }
 
+#[rustfmt::skip]
+fn is_exempt_web_api_unit_prop(node: Node<'_>, source: &str) -> bool {
+    let Some(pair) = node.parent().filter(|p| p.kind() == "pair") else { return false };
+    pair.child_by_field_name("key")
+        .is_some_and(|k| node_text(k, source).trim().trim_matches(['"', '\'']) == "rootMargin")
+}
+
 fn handle_string_node(node: Node<'_>, source: &str, doc: &mut UastDocument) {
     let Some(val) = unquote_literal(node_text(node, source)) else {
         return;
@@ -183,7 +207,7 @@ fn handle_string_node(node: Node<'_>, source: &str, doc: &mut UastDocument) {
             detail: format!("raw color literal `{val}`"),
             span,
         });
-    } else if is_standalone_css_unit(val) {
+    } else if is_standalone_css_unit(val) && !is_exempt_web_api_unit_prop(node, source) {
         doc.style_leaks.push(StyleLeakFinding {
             kind: StyleLeakKind::RawCssUnit,
             detail: format!("hardcoded CSS unit `{val}`"),

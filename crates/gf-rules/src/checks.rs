@@ -104,6 +104,28 @@ fn should_enforce_line_cap(doc: &UastDocument) -> bool {
     ) && !gf_core::is_django_migration_path(doc.path.as_str())
 }
 
+fn is_barrel_index_path(path: &str) -> bool {
+    let base = path.rsplit('/').next().unwrap_or(path);
+    matches!(
+        base,
+        "index.ts" | "index.tsx" | "index.js" | "index.jsx" | "index.mts" | "index.mjs"
+    )
+}
+
+fn is_exempt_from_import_limit(doc: &UastDocument, config: &Config) -> bool {
+    if config
+        .entrypoints
+        .iter()
+        .any(|pat| gf_core::glob_matches(pat, doc.path.as_str()))
+    {
+        return true;
+    }
+    is_barrel_index_path(doc.path.as_str())
+        && doc.callables.is_empty()
+        && doc.types.is_empty()
+        && !doc.exports.is_empty()
+}
+
 pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
     let mut diags = Vec::new();
     let limits = config.effective_limits_for(&doc.path);
@@ -122,7 +144,7 @@ pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(),
     }
 
     let import_count = u32::try_from(doc.imports.len()).unwrap_or(u32::MAX);
-    if import_count > limits.max_imports_per_file {
+    if import_count > limits.max_imports_per_file && !is_exempt_from_import_limit(doc, config) {
         let span = doc.imports.first().map_or(doc.root.span, |imp| imp.span);
         diags.push(build_metric_error(MetricErrorSpec {
             rule_id: "GF007",

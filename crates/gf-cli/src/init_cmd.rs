@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use gf_core::{FeatureId, FrameworkId, LanguageId, WorkspaceArchetype};
 use gf_engine::{EngineError, InitRequest, SkillsFetchMode, run_init_with_sync_mode};
 
-use crate::args::InitArgs;
+use crate::args::{InitArgs, InitScaffoldFlags};
 use crate::output::{probe_wizard_trigger_env, with_ephemeral_spinner};
 use crate::tui::{WizardModel, WizardOutcome, run_wizard_interactive, should_launch_init_wizard};
 use crate::ui::{ColorPolicy, Role, paint, render_init_human};
@@ -23,6 +23,29 @@ fn resolve_target_dir(opt_path: Option<&PathBuf>, cwd: &Path) -> PathBuf {
             }
         },
     )
+}
+
+fn parse_frameworks(
+    raw_fws: &[String],
+    languages: &mut BTreeSet<LanguageId>,
+) -> Result<BTreeSet<FrameworkId>, EngineError> {
+    let mut frameworks = BTreeSet::new();
+    for raw in raw_fws {
+        if raw.eq_ignore_ascii_case("mern") {
+            languages.insert(LanguageId::TypeScript);
+            frameworks.extend([
+                FrameworkId::NodeJs,
+                FrameworkId::Express,
+                FrameworkId::Mongoose,
+                FrameworkId::React,
+            ]);
+            continue;
+        }
+        let id = FrameworkId::from_config_str(raw)
+            .ok_or_else(|| EngineError::InvalidConfig(format!("unknown --framework `{raw}`")))?;
+        frameworks.insert(id);
+    }
+    Ok(frameworks)
 }
 
 fn build_init_request(args: &InitArgs, cwd: &Path) -> Result<InitRequest, EngineError> {
@@ -47,22 +70,8 @@ fn build_init_request(args: &InitArgs, cwd: &Path) -> Result<InitRequest, Engine
             .ok_or_else(|| EngineError::InvalidConfig(format!("unknown --feature `{raw}`")))?;
         features.insert(id);
     }
-    let mut frameworks = BTreeSet::new();
-    for raw in &args.frameworks {
-        if raw.eq_ignore_ascii_case("mern") {
-            languages.insert(LanguageId::TypeScript);
-            frameworks.extend([
-                FrameworkId::NodeJs,
-                FrameworkId::Express,
-                FrameworkId::Mongoose,
-                FrameworkId::React,
-            ]);
-            continue;
-        }
-        let id = FrameworkId::from_config_str(raw)
-            .ok_or_else(|| EngineError::InvalidConfig(format!("unknown --framework `{raw}`")))?;
-        frameworks.insert(id);
-    }
+    let frameworks = parse_frameworks(&args.frameworks, &mut languages)?;
+    let InitScaffoldFlags { scaffold } = args.scaffold;
     Ok(InitRequest {
         root,
         project_name: args.name.clone(),
@@ -71,6 +80,7 @@ fn build_init_request(args: &InitArgs, cwd: &Path) -> Result<InitRequest, Engine
         features,
         frameworks,
         run_git_init: !args.no_git,
+        scaffold,
         linked_packages: args.links.clone(),
     })
 }

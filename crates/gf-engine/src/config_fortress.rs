@@ -44,6 +44,7 @@ pub struct CleanCodeSection {
     pub forbid_todos: Option<bool>,
     pub forbid_global_tuple_unpacking: Option<bool>,
     pub forbid_single_impl_traits: Option<bool>,
+    pub exempt_react_props: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -125,6 +126,13 @@ pub fn merge_clean_code(raw: Option<CleanCodeSection>) -> CleanCodeConfig {
         YagniRule::SingleImplTraits,
         s.forbid_single_impl_traits,
     );
+    if let Some(exempt) = s.exempt_react_props {
+        cfg.react_props_policy = if exempt {
+            gf_core::ReactPropsBoolPolicy::Exempt
+        } else {
+            gf_core::ReactPropsBoolPolicy::Enforce
+        };
+    }
     cfg
 }
 

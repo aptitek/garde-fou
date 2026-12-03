@@ -29,6 +29,30 @@ impl YagniRule {
     }
 }
 
+/// Policy governing `GF009` (`max_struct_bools`) on React `*Props` interfaces.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub enum ReactPropsBoolPolicy {
+    /// Exempt `*Props` TypeScript interfaces automatically when `FrameworkId::React` is active.
+    #[default]
+    Auto,
+    /// Always exempt `*Props` TypeScript interfaces from `GF009`.
+    Exempt,
+    /// Always enforce `GF009` on `*Props` interfaces even when React is active.
+    Enforce,
+}
+
+impl ReactPropsBoolPolicy {
+    /// Canonical compact token for deterministic cache hashing.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Exempt => "exempt",
+            Self::Enforce => "enforce",
+        }
+    }
+}
+
 /// `[clean_code]` configuration governing KISS (`GF073`) and YAGNI (`GF074`–`GF075`).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -47,6 +71,9 @@ pub struct CleanCodeConfig {
     pub forbid_global_tuple_unpacking: bool,
     /// Active structural YAGNI rules (`WildcardExports`, `SingleImplTraits`).
     pub yagni_rules: BTreeSet<YagniRule>,
+    /// Policy for exempting React `*Props` interfaces from `GF009` (`max_struct_bools`).
+    #[serde(default)]
+    pub react_props_policy: ReactPropsBoolPolicy,
 }
 
 impl CleanCodeConfig {
@@ -61,6 +88,7 @@ impl CleanCodeConfig {
             forbid_todos: true,
             forbid_global_tuple_unpacking: true,
             yagni_rules: BTreeSet::from([YagniRule::WildcardExports, YagniRule::SingleImplTraits]),
+            react_props_policy: ReactPropsBoolPolicy::Auto,
         }
     }
 
@@ -81,7 +109,7 @@ impl CleanCodeConfig {
     pub fn canonical_fragment(&self) -> String {
         let rules: Vec<&str> = self.yagni_rules.iter().map(|r| r.as_str()).collect();
         format!(
-            "cc(nt={},pc={},bp={},ta={},td={},gtu={},yg={})",
+            "cc(nt={},pc={},bp={},ta={},td={},gtu={},yg={},rp={})",
             self.max_nested_ternaries,
             self.max_property_chain,
             self.max_bool_parameters,
@@ -89,6 +117,7 @@ impl CleanCodeConfig {
             self.forbid_todos,
             self.forbid_global_tuple_unpacking,
             rules.join(","),
+            self.react_props_policy.as_str(),
         )
     }
 }

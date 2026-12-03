@@ -101,12 +101,12 @@ fn python_tuples_and_global_unpacking_enforced_with_except_exempted() -> TestRes
 #[test]
 fn typescript_tuples_and_global_unpacking_are_detected() -> TestResult {
     let cfg = isolated_config();
-    let bad_ts = "export type Tri = [number, string, boolean];\nexport const [x, y] = [1, 2];\n";
+    let bad_ts = "export function tri(v: [number, string, boolean]): number { return v[0]; }\nexport const [x, y] = [1, 2];\n";
     let rep = eval_one("src/app.ts", bad_ts, &cfg)?;
     assert!(has_gf073_msg(&rep, "anonymous tuple"));
     assert!(has_gf073_msg(&rep, "global tuple unpacking"));
 
-    let ok_ts = "export function run(): number {\n  const [a, b]: [number, number] = [1, 2];\n  return a + b;\n}\n";
+    let ok_ts = "export type RgbVec3 = readonly [number, number, number];\nexport function run(): number {\n  const [a, b]: [number, number] = [1, 2];\n  return a + b;\n}\n";
     let rep_ok = eval_one("src/app.ts", ok_ts, &cfg)?;
     assert!(!has_gf073_msg(&rep_ok, "anonymous tuple"));
     assert!(!has_gf073_msg(&rep_ok, "global tuple unpacking"));

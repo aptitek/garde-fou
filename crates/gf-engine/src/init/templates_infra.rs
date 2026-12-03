@@ -39,6 +39,11 @@ fn render_taskfile(ctx: &ProjectContext) -> String {
         out.push_str(&cmds.join("\n"));
         out.push('\n');
     }
+    if ctx.features.contains(&FeatureId::Storybook) {
+        out.push_str(
+            "  storybook:\n    desc: Launch Storybook component workshop\n    cmds:\n      - npx storybook dev -p 6006\n  storybook:build:\n    desc: Build static Storybook bundle\n    cmds:\n      - npx storybook build\n",
+        );
+    }
     out
 }
 

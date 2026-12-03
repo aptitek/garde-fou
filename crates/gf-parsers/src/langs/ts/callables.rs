@@ -11,7 +11,18 @@ use crate::cst::{
     single_param_arity,
 };
 
-const TS_TUPLE_KINDS: &[&str] = &["tuple_type", "array_pattern"];
+const TS_DESTRUCTURE_KINDS: &[&str] = &["array_pattern"];
+
+const TS_PARAM_KINDS: &[&str] = &[
+    "required_parameter",
+    "optional_parameter",
+    "rest_parameter",
+    "identifier",
+    "assignment_pattern",
+    "object_pattern",
+    "array_pattern",
+    "rest_pattern",
+];
 
 const TS_COMPLEXITY: ComplexityRules = ComplexityRules {
     nesting_branches: &[
@@ -59,8 +70,10 @@ fn count_ts_params(params_node: Option<Node<'_>>, source: &str) -> u32 {
     let mut cursor = node.walk();
     node.named_children(&mut cursor)
         .enumerate()
-        .filter(|&(idx, c)| c.kind() != "comment" && !(idx == 0 && is_ts_this_param(c, source)))
-        .map(|(_, p)| single_param_arity(p, Some(source), TS_TUPLE_KINDS))
+        .filter(|&(idx, c)| {
+            TS_PARAM_KINDS.contains(&c.kind()) && !(idx == 0 && is_ts_this_param(c, source))
+        })
+        .map(|(_, p)| single_param_arity(p, Some(source), TS_DESTRUCTURE_KINDS))
         .fold(0_u32, u32::saturating_add)
 }
 
@@ -162,7 +175,7 @@ fn build_ts_callable(
 ) -> CallableDecl {
     let param_count = target.child_by_field_name("parameter").map_or_else(
         || count_ts_params(target.child_by_field_name("parameters"), source),
-        |p| single_param_arity(p, Some(source), TS_TUPLE_KINDS),
+        |_| 1,
     );
     assemble_callable(
         CallableSpec {

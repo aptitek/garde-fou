@@ -174,6 +174,7 @@ fn scaffold_and_check_python_variant(
         features,
         frameworks,
         run_git_init: true,
+        scaffold: false,
         linked_packages: Vec::new(),
     })?;
     let existing_toml = fs::read_to_string(dir.join("garde-fou.toml"))?;

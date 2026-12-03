@@ -1,5 +1,6 @@
 //! Non-destructive `uv init`-style project bootstrapper (`garde-fou init`).
 
+mod adopt;
 mod framework_deps;
 mod templates_archetypes;
 mod templates_compiled;
@@ -44,6 +45,8 @@ pub struct InitRequest {
     pub frameworks: BTreeSet<FrameworkId>,
     /// Whether `git init -b main` should run when `.git` is absent.
     pub run_git_init: bool,
+    /// When `true`, emit starter templates even when adopting an existing repository (`--scaffold`).
+    pub scaffold: bool,
     /// Optional local UPM/VPM package paths (`--link ../shared-3d-pack`) wired into `Packages/manifest.json`.
     pub linked_packages: Vec<String>,
 }
@@ -56,7 +59,7 @@ impl InitRequest {
         Self {
             root, project_name: None, archetype: None,
             languages: BTreeSet::new(), features: BTreeSet::new(), frameworks: BTreeSet::new(),
-            run_git_init: true, linked_packages: Vec::new(),
+            run_git_init: true, scaffold: false, linked_packages: Vec::new(),
         }
     }
 }
@@ -225,18 +228,7 @@ pub fn run_init_with_sync_mode(
             &mut report,
         )?;
     }
-    let mut candidates =
-        templates_domains::collect_all_init_files(&project_name, &pkg_snake, &context);
-    templates_unity::push_unity_and_3d_files(
-        &templates_unity::UnityInitArgs {
-            root: &req.root,
-            project_kebab: &project_name,
-            pkg_snake: &pkg_snake,
-            linked_packages: &req.linked_packages,
-        },
-        &context,
-        &mut candidates,
-    );
+    let candidates = adopt::collect_init_candidates(req, &project_name, &pkg_snake, &context);
     write_missing_files(&req.root, candidates, &mut report)?;
     finalize_init_sync(&req.root, fetch_mode, lock_existed, &mut report)?;
     Ok(report)

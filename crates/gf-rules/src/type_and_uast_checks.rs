@@ -4,10 +4,27 @@ use alloc::format;
 use alloc::vec::Vec;
 
 use gf_core::{
-    Config, Diagnostic, ForbiddenRuleKind, RepoPath, UastDocument, UastKind, UastNode, Validation,
+    Config, Diagnostic, ForbiddenRuleKind, FrameworkId, Language, ReactPropsBoolPolicy, RepoPath,
+    TypeDecl, TypeKind, UastDocument, UastKind, UastNode, Validation,
 };
 
 use crate::checks::{MetricErrorSpec, SourceLoc, build_metric_error, rule_error};
+
+fn is_exempt_react_props_type(doc: &UastDocument, ty: &TypeDecl, config: &Config) -> bool {
+    if !matches!(
+        doc.language,
+        Language::TypeScript | Language::Tsx | Language::JavaScript | Language::Jsx
+    ) || ty.kind != TypeKind::Interface
+        || !ty.name.ends_with("Props")
+    {
+        return false;
+    }
+    match config.clean_code.react_props_policy {
+        ReactPropsBoolPolicy::Exempt => true,
+        ReactPropsBoolPolicy::Enforce => false,
+        ReactPropsBoolPolicy::Auto => config.project.frameworks.contains(&FrameworkId::React),
+    }
+}
 
 pub fn check_types(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
     let limits = config.effective_limits_for(&doc.path);
@@ -29,7 +46,7 @@ pub fn check_types(doc: &UastDocument, config: &Config) -> Validation<(), Diagno
                 loc: SourceLoc::new(&doc.path, ty.span),
             }));
         }
-        if ty.bool_field_count > max_bools {
+        if ty.bool_field_count > max_bools && !is_exempt_react_props_type(doc, ty, config) {
             diags.push(build_metric_error(MetricErrorSpec {
                 rule_id: "GF009",
                 message: format!(

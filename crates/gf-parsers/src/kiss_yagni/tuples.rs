@@ -155,9 +155,20 @@ fn check_ts_global_unpack(node: Node<'_>, field: &str, source: &str, doc: &mut U
     }
 }
 
+fn is_named_ts_tuple_alias(node: Node<'_>) -> bool {
+    let Some(parent) = node.parent() else {
+        return false;
+    };
+    match parent.kind() {
+        "type_alias_declaration" => true,
+        "readonly_type" | "parenthesized_type" => is_named_ts_tuple_alias(parent),
+        _ => false,
+    }
+}
+
 fn check_ts_tuples(node: Node<'_>, source: &str, doc: &mut UastDocument) {
     match node.kind() {
-        "tuple_type" => {
+        "tuple_type" if !is_named_ts_tuple_alias(node) => {
             let arity = named_arity(node);
             let msg = format!("anonymous TypeScript tuple type with {arity} elements");
             push_tuple(doc, arity, msg, node);

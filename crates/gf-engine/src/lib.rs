@@ -16,6 +16,7 @@ mod config_tools_compiled;
 pub mod context_detector;
 pub mod discovery;
 mod file_loader;
+mod ignored_graph;
 pub mod init;
 pub mod lockfile;
 mod lockfile_paths;

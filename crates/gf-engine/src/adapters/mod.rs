@@ -58,6 +58,24 @@ pub struct AdapterCtx<'a> {
     pub config: &'a Config,
 }
 
+fn adapter_strict_eligible(adapter: ExternalAdapter, config: &Config) -> bool {
+    if config.project.languages.is_empty() {
+        return true;
+    }
+    let required_lang = match adapter {
+        ExternalAdapter::Rumdl | ExternalAdapter::Markdownlint => Some(LanguageId::Markdown),
+        ExternalAdapter::Yamllint
+        | ExternalAdapter::Dclint
+        | ExternalAdapter::Actionlint
+        | ExternalAdapter::Zizmor => Some(LanguageId::Yaml),
+        ExternalAdapter::Taplo => Some(LanguageId::Toml),
+        ExternalAdapter::Stylelint => Some(LanguageId::Css),
+        ExternalAdapter::Xmllint => Some(LanguageId::Xml),
+        _ => None,
+    };
+    required_lang.is_none_or(|lang| config.project.languages.contains(&lang))
+}
+
 fn effective_policy(configured: ScannerPolicy, strict_tools: bool) -> ScannerPolicy {
     if strict_tools && configured == ScannerPolicy::Auto {
         ScannerPolicy::Required
@@ -96,10 +114,8 @@ fn run_single_adapter(
     ctx: &AdapterCtx<'_>,
     targets: &[String],
 ) -> Result<Vec<Diagnostic>, EngineError> {
-    let policy = effective_policy(
-        adapter.configured_policy(ctx.config),
-        ctx.options.strict_tools,
-    );
+    let strict = ctx.options.strict_tools && adapter_strict_eligible(adapter, ctx.config);
+    let policy = effective_policy(adapter.configured_policy(ctx.config), strict);
     if policy == ScannerPolicy::Off {
         return Ok(Vec::new());
     }

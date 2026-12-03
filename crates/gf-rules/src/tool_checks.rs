@@ -70,6 +70,22 @@ fn check_coverage_fail_under(doc: &UastDocument, config: &Config, diags: &mut Ve
     }
 }
 
+fn is_lang_finding_active(
+    finding: &gf_core::LangRuleFinding,
+    doc: &UastDocument,
+    config: &Config,
+    is_cli_entry: bool,
+) -> bool {
+    if finding.violation.is_entrypoint_exempt() && is_cli_entry {
+        return false;
+    }
+    if !is_scoped_framework_rule_active(finding.violation, doc, config) {
+        return false;
+    }
+    !(finding.code() == "PANDA-ARBITRARY-OR-PRIMITIVE"
+        && gf_core::is_forme_token_path(&doc.path, &config.domains))
+}
+
 /// Evaluates Tier 1 language AST findings (`GF080`) and Tier 2 tool config findings (`GF081`).
 pub fn check_local_tool_and_lang_rules(
     doc: &UastDocument,
@@ -84,10 +100,7 @@ pub fn check_local_tool_and_lang_rules(
         || matches!(doc.language, Language::Notebook | Language::Quarto);
 
     for finding in &doc.lang_rule_findings {
-        if finding.violation.is_entrypoint_exempt() && is_cli_entry {
-            continue;
-        }
-        if !is_scoped_framework_rule_active(finding.violation, doc, config) {
+        if !is_lang_finding_active(finding, doc, config, is_cli_entry) {
             continue;
         }
         diags.push(rule_error(

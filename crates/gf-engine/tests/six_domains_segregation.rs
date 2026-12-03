@@ -134,6 +134,7 @@ fn golden_invariant_react_and_astro_six_domains_pass_with_zero_violations()
             features: BTreeSet::from([FeatureId::Ui, FeatureId::I18n, FeatureId::Content]),
             frameworks: BTreeSet::from([fw]),
             run_git_init: true,
+            scaffold: false,
             linked_packages: Vec::new(),
         };
         let init_rep = run_init(&req)?;
