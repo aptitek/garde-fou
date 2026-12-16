@@ -59,14 +59,18 @@ pub(super) fn extract_plpgsql_bodies(source: &str) -> Vec<PlpgsqlBody> {
             break;
         };
         let close_abs = body_start + rel_close;
-        let after_end = (close_abs + tag.len() + 120).min(source.len());
+        let trailer_rest = &source[close_abs + tag.len()..];
+        let after_end = trailer_rest
+            .char_indices()
+            .nth(120)
+            .map_or(trailer_rest.len(), |(idx, _)| idx);
         let before_start = source[..open_abs]
             .to_ascii_uppercase()
             .rfind("CREATE")
             .or_else(|| source[..open_abs].to_ascii_uppercase().rfind("DO "))
             .unwrap_or(cursor);
         let header = &source[before_start..open_abs];
-        let trailer = &source[close_abs + tag.len()..after_end];
+        let trailer = &trailer_rest[..after_end];
         if header.to_ascii_lowercase().contains("plpgsql")
             || trailer.to_ascii_lowercase().contains("plpgsql")
         {

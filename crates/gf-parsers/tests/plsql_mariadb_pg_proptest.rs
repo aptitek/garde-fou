@@ -15,6 +15,8 @@ fn db_proptest_sanity_checks_empty_zpa_and_minimal_sql() -> Result<(), Box<dyn s
     );
     let doc = parse_source(&RepoPath::new("sql/ok.sql")?, "SELECT 1;\n")?;
     assert_eq!(doc.lang_rule_findings.len(), 0);
+    let multibyte_dollar = "$$$$𞟭\u{fffd}/\u{1e020}'?Ⱥ\u{1885}𑍡=𞤖ೠ\\𞋿X`¥\u{16af4}=ᝮ𞺌`ﭘ𝒞𚿾W🪀৷KY}𖬚ꟕ𑍄='🕴ൎὙ/𭒷ਪųѨD𐩃¹𑩺~=q&`>y:d'% @<?ຉὛ?7൏T<V=eթ\u{fffd}M🃡E`ⴡᥳ/𝧍<¨";
+    let _ = parse_source(&RepoPath::new("sql/fuzz.sql")?, multibyte_dollar)?;
     Ok(())
 }
 
