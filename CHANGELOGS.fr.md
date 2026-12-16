@@ -6,6 +6,19 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.5.3] - 2026-12-16
+
+### Corrigé
+
+- **Frontière UTF-8 de l'extracteur PL/pgSQL `$tag$` (`gf-parsers`)** :
+  - Découpage du suffixe de 120 caractères via `char_indices()` au lieu d'un décalage d'octets brut afin d'éviter toute panique sur des caractères multi-octets.
+
+### Modifié
+
+- **Dépendances & CI/CD** :
+  - Mise à jour de `serde`, `serde_core` et `serde_derive` vers `1.0.230` et `serde_json` vers `1.0.157`.
+  - Suppression des runners macOS défaillants des workflows GitHub Actions `ci` et `release` (cibles Linux et Windows conservées).
+
 ## [0.5.2] - 2026-12-03
 
 ### Ajouté

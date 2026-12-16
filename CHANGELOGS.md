@@ -6,6 +6,19 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.3] - 2026-12-16
+
+### Fixed
+
+- **PL/pgSQL `$tag$` Extractor UTF-8 Boundary (`gf-parsers`)**:
+  - Sliced the 120-character post-tag trailer by `char_indices()` instead of raw byte offsets so arbitrary multi-byte UTF-8 input never panics on non-char boundaries.
+
+### Changed
+
+- **Dependencies & CI/CD**:
+  - Updated `serde`, `serde_core`, and `serde_derive` to `1.0.230` and `serde_json` to `1.0.157`.
+  - Removed broken macOS runners from the `ci` and `release` GitHub Actions workflows (Linux and Windows targets remain).
+
 ## [0.5.2] - 2026-12-03
 
 ### Added
