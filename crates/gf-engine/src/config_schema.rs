@@ -243,9 +243,7 @@ struct CacheSection {
     hash: Option<String>,
 }
 
-const fn default_true() -> bool {
-    true
-}
-pub fn default_cache_dir() -> String {
-    String::from(".garde-fou-cache")
-}
+#[rustfmt::skip]
+const fn default_true() -> bool { true }
+#[rustfmt::skip]
+pub fn default_cache_dir() -> String { String::from(".garde-fou-cache") }

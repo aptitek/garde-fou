@@ -1,8 +1,9 @@
 //! Unit tests for `UNITY-STOCK-PKG-COMMITTED` (`GF064`) and standalone Unity YAML/package exemptions.
 
+use gf_core::domain_summaries::AssetDocument;
 use gf_core::unity_summary::{UnityDocumentSummary, UnityManifestSummary};
 use gf_core::{Config, FrameworkId, Language, ProjectContext, RepoPath, UastDocument};
-use gf_rules::evaluate_workspace_sorted;
+use gf_rules::{evaluate_document, evaluate_workspace_sorted};
 
 fn doc_with_unity(
     path: &str,
@@ -99,5 +100,29 @@ fn standalone_stock_root_and_unity_yaml_skip_false_positives()
         }),
         "unexpected false positives: {diags:#?}"
     );
+    let cfg = Config::strict_defaults();
+    for ok_path in [
+        "Assets/Model.fbx",
+        "Sources/a.blend",
+        "Sources~/b.blend",
+        "Samples~/c.png",
+        "Packages/d.png",
+    ] {
+        let mut doc = UastDocument::new(RepoPath::new(ok_path)?, Language::BinaryAsset, 1, 1)?;
+        doc.asset = Some(AssetDocument {
+            byte_size: 128,
+            extension: String::from("fbx"),
+            hazards: Vec::new(),
+        });
+        assert_eq!(evaluate_document(&doc, &cfg), Vec::new());
+    }
+    let mut bad_doc =
+        UastDocument::new(RepoPath::new("src/leak.png")?, Language::BinaryAsset, 1, 1)?;
+    bad_doc.asset = Some(AssetDocument {
+        byte_size: 128,
+        extension: String::from("png"),
+        hazards: Vec::new(),
+    });
+    assert_ne!(evaluate_document(&bad_doc, &cfg), Vec::new());
     Ok(())
 }

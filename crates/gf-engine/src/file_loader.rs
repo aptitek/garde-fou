@@ -75,6 +75,14 @@ fn normalize_lf(raw_source: &str) -> Cow<'_, str> {
     }
 }
 
+fn read_utf8_source(path: &Path) -> Result<Option<String>, EngineError> {
+    match fs::read_to_string(path) {
+        Ok(s) => Ok(Some(s)),
+        Err(err) if err.kind() == std::io::ErrorKind::InvalidData => Ok(None),
+        Err(err) => Err(err.into()),
+    }
+}
+
 /// Loads `repo_path` from the `v12` cache or parses + evaluates it, persisting to disk on miss.
 pub fn load_or_analyze_file(
     root: &Path,
@@ -84,12 +92,8 @@ pub fn load_or_analyze_file(
     if detect_language(repo_path) == Language::BinaryAsset {
         return load_binary_asset_outcome(root, repo_path, ctx);
     }
-    let raw_source = match fs::read_to_string(root.join(repo_path.as_str())) {
-        Ok(s) => s,
-        Err(err) if err.kind() == std::io::ErrorKind::InvalidData => {
-            return load_binary_asset_outcome(root, repo_path, ctx);
-        }
-        Err(err) => return Err(err.into()),
+    let Some(raw_source) = read_utf8_source(&root.join(repo_path.as_str()))? else {
+        return load_binary_asset_outcome(root, repo_path, ctx);
     };
     let source = normalize_lf(&raw_source);
     let content_hash = CacheKey::from_bytes(source.as_bytes());

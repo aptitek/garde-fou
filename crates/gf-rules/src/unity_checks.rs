@@ -174,6 +174,14 @@ fn check_3d_git_lfs(docs: &[UastDocument], out: &mut Vec<Diagnostic>) {
     }
 }
 
+/// Returns `true` when `raw` resides in a Unity/3D asset directory.
+#[must_use]
+pub fn is_unity_3d_asset_dir(raw: &str) -> bool {
+    ["Assets/", "Sources/", "Sources~/", "Samples~/", "Packages/"]
+        .iter()
+        .any(|p| raw.starts_with(p))
+}
+
 fn is_stock_vpm_path(raw: &str) -> bool {
     raw.starts_with("com.stock.")
         || raw.contains("/com.stock.")

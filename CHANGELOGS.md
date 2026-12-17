@@ -6,6 +6,14 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-12-17
+
+### Fixed
+
+- **Unity/3D Asset Domain & `GF001`/`GF002` Architecture Hygiene (`gf-rules`, `gf-engine`)**:
+  - Exempted Unity/3D asset directories (`Assets/`, `Sources/`, `Sources~/`, `Samples~/`, `Packages/`) from `GF064` `placed outside Asset domain` when `archetype = "auto"`.
+  - Supported `domains.lfs_threshold_bytes` fallback alongside `domains.max_asset_bytes` and extracted `read_utf8_source` to satisfy `GF001`/`GF002`/`GF052`.
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed
