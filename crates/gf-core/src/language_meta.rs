@@ -81,6 +81,8 @@ pub enum Language {
     McFunction,
     /// Unity `ShaderLab` / HLSL / CGINC / Compute shader (`.shader`, `.hlsl`, `.cginc`, `.compute`).
     ShaderLab,
+    /// Unity YAML scene, prefab, material, asset, or animator controller (`.unity`, `.prefab`, `.controller`).
+    UnityYaml,
     /// Non-text binary media or font asset (`.png`, `.woff2`, `.pdf`, etc.).
     BinaryAsset,
     /// Unclassified text or source file.

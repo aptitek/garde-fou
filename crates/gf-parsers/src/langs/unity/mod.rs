@@ -8,13 +8,18 @@ pub mod shaders_hlsl;
 pub mod unity_asmdef;
 pub mod unity_csharp;
 pub mod unity_meta;
+pub mod unity_yaml;
 pub mod vrchat_udon;
 
-pub use assets_3d::{check_3d_backup_path, is_heavy_3d_binary_ext, parse_gitattributes_lfs};
+pub use assets_3d::{
+    check_3d_backup_path, check_visual_manifest_json, is_heavy_3d_binary_ext,
+    parse_gitattributes_lfs,
+};
 pub use shaders_hlsl::analyze_shader_source;
 pub use unity_asmdef::parse_asmdef_json;
 pub use unity_csharp::analyze_unity_csharp;
 pub use unity_meta::{
     is_unity_package_json, parse_unity_manifest_json, parse_unity_meta, parse_vpm_manifest_json,
 };
+pub use unity_yaml::analyze_unity_yaml;
 pub use vrchat_udon::analyze_udonsharp;

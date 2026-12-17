@@ -54,6 +54,8 @@ pub enum Asset3dViolation {
     BackupOrTempCommitted,
     /// Heavy 3D/texture/audio binary present without matching Git LFS tracking in `.gitattributes`.
     MissingGitLfsTracking,
+    /// Malformed or incomplete `visual_manifest.json` ground-truth contract.
+    InvalidVisualManifest,
 }
 
 impl Asset3dViolation {
@@ -63,6 +65,7 @@ impl Asset3dViolation {
         match self {
             Self::BackupOrTempCommitted => "ASSET3D-BACKUP-OR-TEMP-COMMITTED",
             Self::MissingGitLfsTracking => "ASSET3D-MISSING-GIT-LFS-TRACKING",
+            Self::InvalidVisualManifest => "PARITY-INVALID-VISUAL-MANIFEST",
         }
     }
 
@@ -75,6 +78,9 @@ impl Asset3dViolation {
             }
             Self::MissingGitLfsTracking => {
                 "Track 3D/texture/audio binaries in `.gitattributes` with `filter=lfs diff=lfs merge=lfs -text`."
+            }
+            Self::InvalidVisualManifest => {
+                "Ensure `visual_manifest.json` is valid JSON emitted by `blender-visual-groundtruth` with non-empty `cameras` and `bounds`."
             }
         }
     }
@@ -89,6 +95,8 @@ pub enum UnityDepViolation {
     VersionDriftOrCycle,
     /// Duplicate `.meta` GUID shared between the workspace and a linked local UPM/VPM package.
     CrossPackageGuidCollision,
+    /// Commercial/generic `com.stock.*` VPM package committed to Git instead of git-ignored.
+    StockPackageCommitted,
 }
 
 impl UnityDepViolation {
@@ -99,6 +107,7 @@ impl UnityDepViolation {
             Self::BrokenLocalPath => "UNITY-DEP-BROKEN-LOCAL-PATH",
             Self::VersionDriftOrCycle => "UNITY-DEP-VERSION-DRIFT-OR-CYCLE",
             Self::CrossPackageGuidCollision => "UNITY-DEP-CROSS-PACKAGE-GUID-COLLISION",
+            Self::StockPackageCommitted => "UNITY-STOCK-PKG-COMMITTED",
         }
     }
 
@@ -114,6 +123,9 @@ impl UnityDepViolation {
             }
             Self::CrossPackageGuidCollision => {
                 "Regenerate colliding `.meta` GUIDs so local assets do not shadow linked package assets."
+            }
+            Self::StockPackageCommitted => {
+                "Remove `com.stock.*` commercial/stock VPM packages from Git and add `**/com.stock.*/` and `Packages/com.stock.*` to `.gitignore`."
             }
         }
     }

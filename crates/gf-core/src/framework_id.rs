@@ -68,15 +68,17 @@ pub enum FrameworkId {
     UnityPackage,
     /// `VRChat` SDK3 Worlds (`UdonSharp`), Avatars & VPM (`Packages/vpm-manifest.json`).
     VrChat,
+    /// `Blender` 3D modeling, ground-truth rendering & FBX export (`*.blend`, `visual_manifest.json`, `bpy`).
+    Blender,
 }
 
 #[rustfmt::skip]
-const FRAMEWORK_NAMES: [&str; 31] = [
+const FRAMEWORK_NAMES: [&str; 32] = [
     "cargo-workspace", "react", "astro", "nextjs", "fastapi", "django", "react-router",
     "cloudflare-workers", "drizzle", "docker-compose", "obsidian", "quarto", "jupyter",
     "nodejs", "express", "mongoose", "nicegui", "pytorch", "tensorflow", "langchain",
     "postgresql", "mariadb", "symfony", "doctrine", "flutter", "minecraft-mod", "kilt",
-    "datapack", "unity", "upm", "vrchat",
+    "datapack", "unity", "upm", "vrchat", "blender",
 ];
 
 #[rustfmt::skip]
@@ -106,6 +108,7 @@ const FRAMEWORK_ALIASES: &[(&str, FrameworkId)] = &[
     ("unity", FrameworkId::Unity), ("upm", FrameworkId::UnityPackage),
     ("vpm-package", FrameworkId::UnityPackage), ("unity-package", FrameworkId::UnityPackage),
     ("vrchat", FrameworkId::VrChat), ("vrc", FrameworkId::VrChat), ("udonsharp", FrameworkId::VrChat),
+    ("blender", FrameworkId::Blender), ("blender3d", FrameworkId::Blender), ("bpy", FrameworkId::Blender),
 ];
 
 const CARGO_ENTRIES: &[&str] = &[
@@ -205,12 +208,12 @@ const FLUTTER_ENTRIES: &[&str] = &["lib/main.dart", "test/**", "integration_test
 const UNITY_ENTRIES: &[&str] = &["Assets/**/*.cs", "Runtime/**/*.cs", "Editor/**/*.cs"];
 
 #[rustfmt::skip]
-const FRAMEWORK_ENTRIES: [&[&str]; 31] = [
+const FRAMEWORK_ENTRIES: [&[&str]; 32] = [
     CARGO_ENTRIES, REACT_ENTRIES, ASTRO_ENTRIES, NEXT_ENTRIES, FASTAPI_ENTRIES,
     DJANGO_ENTRIES, REACT_ROUTER_ENTRIES, CLOUDFLARE_ENTRIES, DRIZZLE_ENTRIES,
     &[], &[], &[], &[], NODE_ENTRIES, NODE_ENTRIES, &[], NICEGUI_ENTRIES,
     &[], &[], &[], &[], &[], SYMFONY_ENTRIES, &[], FLUTTER_ENTRIES, &[], &[], &[],
-    UNITY_ENTRIES, UNITY_ENTRIES, UNITY_ENTRIES,
+    UNITY_ENTRIES, UNITY_ENTRIES, UNITY_ENTRIES, &[],
 ];
 
 impl FrameworkId {

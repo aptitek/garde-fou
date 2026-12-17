@@ -8,6 +8,7 @@ use core::fmt;
 use serde::{Deserialize, Serialize};
 
 pub use crate::archetype_policy::{ArchetypeSetting, WorkspaceArchetype};
+pub use crate::feature_id::FeatureId;
 pub use crate::framework_id::FrameworkId;
 
 #[rustfmt::skip]
@@ -66,39 +67,38 @@ pub enum LanguageId {
     McFunction,
     /// Unity `ShaderLab` & HLSL/CGINC shader ecosystem (`.shader`, `.hlsl`, `.cginc`, `.compute`).
     ShaderLab,
+    /// Unity YAML scenes, prefabs, materials, and animator controllers (`.unity`, `.prefab`, `.controller`).
+    UnityYaml,
 }
 
 #[rustfmt::skip]
-const LANG_NAMES: [&str; 24] = [
+const LANG_NAMES: [&str; 25] = [
     "rust", "typescript", "python", "shell", "powershell", "yaml", "css",
     "xml", "toml", "markdown", "sql", "astro", "html", "go", "kotlin", "csharp", "plsql",
-    "mermaid", "plantuml", "php", "twig", "dart", "mcfunction", "shaderlab",
+    "mermaid", "plantuml", "php", "twig", "dart", "mcfunction", "shaderlab", "unity-yaml",
 ];
 #[rustfmt::skip]
 const LANGUAGE_ALIASES: &[(&str, LanguageId)] = &[
-    ("rust", LanguageId::Rust), ("rs", LanguageId::Rust),
-    ("typescript", LanguageId::TypeScript), ("javascript", LanguageId::TypeScript),
-    ("ts", LanguageId::TypeScript), ("js", LanguageId::TypeScript),
-    ("python", LanguageId::Python), ("py", LanguageId::Python),
-    ("shell", LanguageId::Shell), ("sh", LanguageId::Shell), ("bash", LanguageId::Shell),
-    ("powershell", LanguageId::PowerShell), ("pwsh", LanguageId::PowerShell), ("ps1", LanguageId::PowerShell),
-    ("yaml", LanguageId::Yaml), ("yml", LanguageId::Yaml),
-    ("css", LanguageId::Css), ("scss", LanguageId::Css),
-    ("xml", LanguageId::Xml), ("svg", LanguageId::Xml),
-    ("toml", LanguageId::Toml),
+    ("rust", LanguageId::Rust), ("rs", LanguageId::Rust), ("typescript", LanguageId::TypeScript),
+    ("javascript", LanguageId::TypeScript), ("ts", LanguageId::TypeScript), ("js", LanguageId::TypeScript),
+    ("python", LanguageId::Python), ("py", LanguageId::Python), ("shell", LanguageId::Shell),
+    ("sh", LanguageId::Shell), ("bash", LanguageId::Shell), ("powershell", LanguageId::PowerShell),
+    ("pwsh", LanguageId::PowerShell), ("ps1", LanguageId::PowerShell), ("yaml", LanguageId::Yaml),
+    ("yml", LanguageId::Yaml), ("css", LanguageId::Css), ("scss", LanguageId::Css),
+    ("xml", LanguageId::Xml), ("svg", LanguageId::Xml), ("toml", LanguageId::Toml),
     ("markdown", LanguageId::Markdown), ("md", LanguageId::Markdown), ("mdx", LanguageId::Markdown),
     ("sql", LanguageId::Sql), ("postgres", LanguageId::Sql), ("sqlite", LanguageId::Sql), ("mariadb", LanguageId::Sql),
     ("astro", LanguageId::Astro), ("html", LanguageId::Html), ("htm", LanguageId::Html),
-    ("go", LanguageId::Go), ("golang", LanguageId::Go),
-    ("kotlin", LanguageId::Kotlin), ("kt", LanguageId::Kotlin), ("kts", LanguageId::Kotlin),
-    ("csharp", LanguageId::CSharp), ("c#", LanguageId::CSharp), ("cs", LanguageId::CSharp), ("dotnet", LanguageId::CSharp),
+    ("go", LanguageId::Go), ("golang", LanguageId::Go), ("kotlin", LanguageId::Kotlin),
+    ("kt", LanguageId::Kotlin), ("kts", LanguageId::Kotlin), ("csharp", LanguageId::CSharp),
+    ("c#", LanguageId::CSharp), ("cs", LanguageId::CSharp), ("dotnet", LanguageId::CSharp),
     ("plsql", LanguageId::PlSql), ("oracle", LanguageId::PlSql), ("pl-sql", LanguageId::PlSql),
-    ("mermaid", LanguageId::Mermaid), ("mmd", LanguageId::Mermaid),
-    ("plantuml", LanguageId::PlantUml), ("puml", LanguageId::PlantUml),
-    ("php", LanguageId::Php), ("twig", LanguageId::Twig), ("dart", LanguageId::Dart),
-    ("mcfunction", LanguageId::McFunction), ("datapack", LanguageId::McFunction),
-    ("shaderlab", LanguageId::ShaderLab), ("shader", LanguageId::ShaderLab),
-    ("hlsl", LanguageId::ShaderLab), ("cginc", LanguageId::ShaderLab),
+    ("mermaid", LanguageId::Mermaid), ("mmd", LanguageId::Mermaid), ("plantuml", LanguageId::PlantUml),
+    ("puml", LanguageId::PlantUml), ("php", LanguageId::Php), ("twig", LanguageId::Twig),
+    ("dart", LanguageId::Dart), ("mcfunction", LanguageId::McFunction), ("datapack", LanguageId::McFunction),
+    ("shaderlab", LanguageId::ShaderLab), ("shader", LanguageId::ShaderLab), ("hlsl", LanguageId::ShaderLab),
+    ("cginc", LanguageId::ShaderLab), ("unity-yaml", LanguageId::UnityYaml), ("unityyaml", LanguageId::UnityYaml),
+    ("prefab", LanguageId::UnityYaml), ("unity-scene", LanguageId::UnityYaml),
 ];
 
 impl LanguageId {
@@ -134,82 +134,6 @@ impl LanguageId {
 }
 
 impl fmt::Display for LanguageId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-/// Cross-cutting infrastructure and workflow capabilities orthogonal to languages.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
-pub enum FeatureId {
-    /// Containerization (`Dockerfile`, `Containerfile`, `compose.yaml`).
-    Docker,
-    /// Automated Git hooks (`lefthook.yml`, `.husky`).
-    GitHooks,
-    /// GitHub Actions CI workflows (`.github/workflows`).
-    CiGithub,
-    /// Declarative task runner (`Taskfile.yml`, `justfile`, `mise.toml`).
-    TaskRunner,
-    /// Design Tokens & static UI accessibility (`styles/`, `tokens/`, `GF060`/`GF061`/`GF066`).
-    Ui,
-    /// Internationalization `Texte` dictionaries (`locales/`, `GF062`).
-    I18n,
-    /// Editorial `Contenus` pure Markdown/MDX (`content/`, `courses/`, `docs/`, `GF063`).
-    Content,
-    /// Strict `1:1` companion unit-test enforcement (`GF076`).
-    Tdd,
-    /// Storybook `.stories.tsx` parity enforcement (`GF076`).
-    Storybook,
-    /// Panda CSS zero-runtime build-time token extraction (`panda.config.*`, `styled-system/`).
-    PandaCss,
-    /// Material Design 3 Expressive (`m3e`: tonal pairing, Spatial/Effects springs, 48dp targets).
-    Material3Expressive,
-    /// W3C HTML5 content models, WAI-ARIA 1.2 & WCAG 2.2 AA/AAA compliance.
-    W3c,
-    /// AI, Machine Learning, Deep Learning & LLM Agent governance (`ML-*`, `LLM-*`).
-    AiMl,
-    /// Diagrams-as-Code (`Mermaid` v11 & `PlantUML`).
-    Diagrams,
-}
-
-#[rustfmt::skip]
-const FEATURE_NAMES: [&str; 14] = [
-    "docker", "git-hooks", "ci-github", "task-runner", "ui", "i18n",
-    "content", "tdd", "storybook", "panda-css", "m3e", "w3c", "ai-ml", "diagrams",
-];
-
-#[rustfmt::skip]
-const FEATURE_ALIASES: &[(&str, FeatureId)] = &[
-    ("docker", FeatureId::Docker), ("container", FeatureId::Docker), ("git-hooks", FeatureId::GitHooks),
-    ("githooks", FeatureId::GitHooks), ("ci-github", FeatureId::CiGithub), ("github-actions", FeatureId::CiGithub),
-    ("task-runner", FeatureId::TaskRunner), ("taskrunner", FeatureId::TaskRunner), ("ui", FeatureId::Ui),
-    ("tokens", FeatureId::Ui), ("a11y", FeatureId::Ui), ("i18n", FeatureId::I18n),
-    ("locales", FeatureId::I18n), ("texte", FeatureId::I18n), ("content", FeatureId::Content),
-    ("contenus", FeatureId::Content), ("markdown", FeatureId::Content), ("tdd", FeatureId::Tdd),
-    ("storybook", FeatureId::Storybook), ("stories", FeatureId::Storybook),
-    ("panda-css", FeatureId::PandaCss), ("pandacss", FeatureId::PandaCss), ("panda", FeatureId::PandaCss),
-    ("m3e", FeatureId::Material3Expressive), ("material3-expressive", FeatureId::Material3Expressive),
-    ("material-3-expressive", FeatureId::Material3Expressive), ("md3", FeatureId::Material3Expressive),
-    ("w3c", FeatureId::W3c), ("wcag", FeatureId::W3c), ("wcag22", FeatureId::W3c), ("html5", FeatureId::W3c),
-    ("ai-ml", FeatureId::AiMl), ("ai", FeatureId::AiMl), ("ml", FeatureId::AiMl), ("llm", FeatureId::AiMl),
-    ("diagrams", FeatureId::Diagrams), ("mermaid", FeatureId::Diagrams), ("plantuml", FeatureId::Diagrams),
-];
-
-impl FeatureId {
-    /// Parses a case-insensitive feature identifier from configuration.
-    #[must_use]
-    pub fn from_config_str(raw: &str) -> Option<Self> {
-        lookup_alias(FEATURE_ALIASES, raw)
-    }
-
-    /// Canonical kebab-case identifier.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        FEATURE_NAMES[self as usize]
-    }
-}
-
-impl fmt::Display for FeatureId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }

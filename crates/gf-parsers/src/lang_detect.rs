@@ -78,6 +78,12 @@ const EXT_LANGUAGES: &[(&str, Language)] = &[
     ("cginc", Language::ShaderLab),
     ("compute", Language::ShaderLab),
     ("glslinc", Language::ShaderLab),
+    ("unity", Language::UnityYaml),
+    ("prefab", Language::UnityYaml),
+    ("mat", Language::UnityYaml),
+    ("asset", Language::UnityYaml),
+    ("controller", Language::UnityYaml),
+    ("anim", Language::UnityYaml),
 ];
 
 fn is_dockerfile_name(file_name: &str) -> bool {

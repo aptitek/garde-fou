@@ -219,11 +219,15 @@ Crate boundaries are enforced by the compiler and architecture tests (`tests/arc
 
 | Skill | Path | Purpose |
 | :--- | :--- | :--- |
+| `alcom-vpm-packager` | `.agents/skills/alcom-vpm-packager/SKILL.md` | Structures every VRChat avatar module, furry base wrapper, prop, shader tool, or world sub-project as a modular VPM pack... |
 | `ast-grep` | `.agents/skills/ast-grep/SKILL.md` | Guide for writing ast-grep rules to perform structural code search and analysis. Use when users need to search codebases... |
+| `blender-visual-groundtruth` | `.agents/skills/blender-visual-groundtruth/SKILL.md` | Establishes visual ground truth in Blender from reference images, existing furry avatars, props, or VRChat worlds before... |
 | `garde-fou` | `.agents/skills/garde-fou/SKILL.md` | Operate the `garde` static analysis and architectural governance CLI (`GF000`–`GF082`), remediate SRP/DRY/KISS/YAGNI/6-d... |
 | `property-based-testing` | `.agents/skills/property-based-testing/SKILL.md` | Writes, reviews, and debugs property-based tests — Hypothesis, fast-check, proptest, jqwik, rapid, and Echidna or Medusa... |
 | `rust-best-practices` | `.agents/skills/rust-best-practices/SKILL.md` | Guide for writing idiomatic Rust code based on Apollo GraphQL's best practices handbook. Use this skill when: |
 | `rust-review` | `.agents/skills/rust-review/SKILL.md` | Performs comprehensive Rust security review for safe/unsafe boundary issues, memory safety in unsafe blocks, concurrency... |
 | `sarif-parsing` | `.agents/skills/sarif-parsing/SKILL.md` | Parses and processes SARIF files from static analysis tools like CodeQL, Semgrep, or other |
 | `tree-sitter` | `.agents/skills/tree-sitter/SKILL.md` | Use the `tree-sitter` CLI to parse source files, query syntax trees, and explore codebases structurally. Use when you ne... |
+| `unity-instrumented-parity` | `.agents/skills/unity-instrumented-parity/SKILL.md` | Instruments Unity via MCP (unity-mcp / Unity Agent Plugin) and C# Editor probes to verify compilation, render calibrated... |
+| `vrcfury-quest-ux` | `.agents/skills/vrcfury-quest-ux/SKILL.md` | Builds non-destructive VRChat avatar setups with VRCFury, configures cross-platform PC and Android/Quest switching with ... |
 <!-- <<< garde-fou managed <<< -->

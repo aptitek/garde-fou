@@ -6,6 +6,17 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- **Blender → ALCOM/VPM → Unity → VRChat Skills & Embedded Offline Sync (`gf-core`, `gf-engine`)**:
+  - Embedded `alcom-vpm-packager`, `blender-visual-groundtruth`, `unity-instrumented-parity`, and `vrcfury-quest-ux` skill packs for offline installation via `garde sync` and `garde init`.
+- **Extended Context (`LanguageId::UnityYaml`, `FrameworkId::Blender`, `FeatureId::VisualParity`, `FeatureId::VrcQuest`)**:
+  - Added Unity YAML language detection (`.unity`, `.prefab`, `.mat`, `.asset`, `.controller`, `.anim`), Blender framework auto-detection (`.blend`, `visual_manifest.json`), and Visual Parity / VRC Quest features across core, engine, and TUI catalogs.
+- **Unity, VRChat & 3D Parity Validation (`GF064`, `GF080`, `GF081`)**:
+  - Added `UNITY-STOCK-PKG-COMMITTED`, `UNITY-YAML-MISSING-SCRIPT`, `VRCHAT-MIXED-WRITE-DEFAULTS`, `PARITY-INVALID-VISUAL-MANIFEST`, `allowUnsafeCode: true` `.asmdef` checks, and `**/com.stock.*/` / `Temp/AgentDiagnostics/` `.gitignore` rules.
+
 ## [0.5.3] - 2026-12-16
 
 ### Fixed

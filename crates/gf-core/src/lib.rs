@@ -31,8 +31,10 @@ pub mod diagrams_i18n_violations;
 pub mod docker;
 pub mod domain_summaries;
 pub mod domains;
+pub mod embedded_vrc_skills;
 pub mod extended_violations;
 pub mod external_tool_kind;
+pub mod feature_id;
 pub mod format_tools;
 pub mod format_violations;
 pub mod framework_id;
@@ -152,6 +154,10 @@ pub use {
     compiled_violations::{
         CSharpViolation, CompiledLangViolation, CompiledModuleSummary, ConcreteTypeMethods,
         GoViolation, KotlinViolation, StructuralInterfaceDecl,
+    },
+    embedded_vrc_skills::{
+        EMBEDDED_VRC_SKILLS, EmbeddedSkillFile, EmbeddedSkillPack, is_embedded_vrc_skill_id,
+        select_embedded_vrc_skills,
     },
     format_tools::{
         CssToolsConfig, FormatConfigIssue, MarkdownConfigIssue, MarkdownToolsConfig,

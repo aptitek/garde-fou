@@ -110,7 +110,14 @@ pub fn detect_node_pkg_frameworks(pkg_json: &str, out: &mut BTreeSet<FrameworkId
     }
 }
 
-fn detect_unity_frameworks_into(root: &Path, frameworks: &mut BTreeSet<FrameworkId>) {
+fn is_blender_file(p: &RepoPath) -> bool {
+    p.file_name().eq_ignore_ascii_case("visual_manifest.json")
+        || p.extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("blend"))
+}
+
+#[rustfmt::skip]
+fn detect_unity_frameworks_into(root: &Path, files: &[RepoPath], frameworks: &mut BTreeSet<FrameworkId>) {
     if is_unity_pkg_root(root) {
         frameworks.insert(FrameworkId::UnityPackage);
         frameworks.insert(FrameworkId::Unity);
@@ -127,42 +134,33 @@ fn detect_unity_frameworks_into(root: &Path, frameworks: &mut BTreeSet<Framework
         frameworks.insert(FrameworkId::Unity);
         frameworks.insert(FrameworkId::VrChat);
     }
+    if root.join("visual_manifest.json").is_file() || files.iter().any(is_blender_file) { frameworks.insert(FrameworkId::Blender); }
 }
 
-/// Detects `Quarto`, `Jupyter`, `Obsidian`, `DockerCompose`, `Unity`, and `VrChat` frameworks.
+/// Detects `Quarto`, `Jupyter`, `Obsidian`, `DockerCompose`, `Unity`, `VrChat`, and `Blender` frameworks.
+#[rustfmt::skip]
 pub fn detect_extra_frameworks_into(
     root: &Path,
     files: &[RepoPath],
     languages: &mut BTreeSet<LanguageId>,
     frameworks: &mut BTreeSet<FrameworkId>,
 ) {
-    if any_root_file(root, QUARTO_CONFIGS)
-        || files.iter().any(|p| detect_language(p) == Language::Quarto)
-    {
+    if any_root_file(root, QUARTO_CONFIGS) || files.iter().any(|p| detect_language(p) == Language::Quarto) {
         frameworks.insert(FrameworkId::Quarto);
     }
-    if files
-        .iter()
-        .any(|p| detect_language(p) == Language::Notebook)
-    {
+    if files.iter().any(|p| detect_language(p) == Language::Notebook) {
         frameworks.insert(FrameworkId::Jupyter);
         languages.insert(LanguageId::Python);
     }
-    if root.join(".obsidian").is_dir()
-        || files
-            .iter()
-            .any(|p| detect_language(p) == Language::JsonCanvas)
-    {
+    if root.join(".obsidian").is_dir() || files.iter().any(|p| detect_language(p) == Language::JsonCanvas) {
         frameworks.insert(FrameworkId::Obsidian);
     }
     if any_root_file(root, COMPOSE_FILES)
-        || files
-            .iter()
-            .any(|p| matches!(classify_yaml_flavor(p), YamlFlavor::DockerCompose { .. }))
+        || files.iter().any(|p| matches!(classify_yaml_flavor(p), YamlFlavor::DockerCompose { .. }))
     {
         frameworks.insert(FrameworkId::DockerCompose);
     }
-    detect_unity_frameworks_into(root, frameworks);
+    detect_unity_frameworks_into(root, files, frameworks);
 }
 
 fn has_knowledge_only_files(files: &[RepoPath]) -> bool {
@@ -211,9 +209,10 @@ fn is_infra_workspace(root: &Path, ctx: &ProjectContext) -> bool {
 #[rustfmt::skip]
 fn is_asset_3d_workspace(files: &[RepoPath], ctx: &ProjectContext) -> bool {
     ctx.frameworks.contains(&FrameworkId::UnityPackage)
+        || ctx.frameworks.contains(&FrameworkId::Blender)
         || ctx.languages.contains(&LanguageId::ShaderLab)
-        || files.iter().any(|p| p.extension().is_some_and(|e| matches!(
-            e.to_ascii_lowercase().as_str(), "blend" | "fbx" | "glb" | "shader" | "hlsl" | "cginc"
+        || files.iter().any(|p| is_blender_file(p) || p.extension().is_some_and(|e| matches!(
+            e.to_ascii_lowercase().as_str(), "fbx" | "glb" | "shader" | "hlsl" | "cginc"
         )))
 }
 

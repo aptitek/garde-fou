@@ -6,7 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use gf_core::unity_summary::{ShaderFileSummary, ShaderStereoState};
-use gf_core::unity_violations::{Asset3dViolation, ShaderViolation};
+use gf_core::unity_violations::{Asset3dViolation, ShaderViolation, UnityDepViolation};
 use gf_core::{
     Diagnostic, FrameworkId, ProjectContext, RepoPath, Severity, Span, UastDocument, Validation,
 };
@@ -174,6 +174,41 @@ fn check_3d_git_lfs(docs: &[UastDocument], out: &mut Vec<Diagnostic>) {
     }
 }
 
+fn is_stock_vpm_path(raw: &str) -> bool {
+    raw.starts_with("com.stock.")
+        || raw.contains("/com.stock.")
+        || raw.starts_with("Packages/com.stock.")
+}
+
+fn check_stock_vpm_committed(docs: &[UastDocument], out: &mut Vec<Diagnostic>) {
+    let v = UnityDepViolation::StockPackageCommitted;
+    for doc in docs {
+        let stock_path = is_stock_vpm_path(doc.path.as_str());
+        let stock_pkg = doc
+            .unity
+            .as_ref()
+            .and_then(|u| u.manifest.as_ref())
+            .and_then(|m| m.package_name.as_deref())
+            .is_some_and(|n| n.starts_with("com.stock."));
+        if stock_path || stock_pkg {
+            push_diag(
+                out,
+                DiagLoc {
+                    rule_id: "GF064",
+                    path: &doc.path,
+                    line: 1,
+                },
+                format!(
+                    "[{}] commercial/stock VPM package file `{}` must not be committed to Git",
+                    v.code(),
+                    doc.path.as_str()
+                ),
+                v.remediation(),
+            );
+        }
+    }
+}
+
 /// Evaluates all Unity, `VRChat`, `ShaderLab`, and 3D Asset workspace rules (`GF064`/`GF071`/`GF080`/`GF081`).
 #[must_use]
 pub fn check_workspace_unity_and_3d(
@@ -188,6 +223,7 @@ pub fn check_workspace_unity_and_3d(
         &mut out,
     );
     check_3d_git_lfs(docs, &mut out);
+    check_stock_vpm_committed(docs, &mut out);
     for doc in docs {
         if let Some(m) = doc.unity.as_ref().and_then(|u| u.manifest.as_ref()) {
             crate::unity_manifest_checks::check_manifest_drift_and_pins(&doc.path, m, &mut out);

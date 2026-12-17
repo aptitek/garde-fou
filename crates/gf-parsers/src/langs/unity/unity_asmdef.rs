@@ -35,6 +35,11 @@ pub fn parse_asmdef_json(source: &str) -> Option<(UnityAsmdefSummary, Vec<LangRu
     let references = extract_string_array(obj, "references");
     let include_platforms = extract_string_array(obj, "includePlatforms");
 
+    let allow_unsafe = obj
+        .get("allowUnsafeCode")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+
     let mut findings = Vec::new();
     if root_namespace.is_none()
         && !name.is_empty()
@@ -44,6 +49,15 @@ pub fn parse_asmdef_json(source: &str) -> Option<(UnityAsmdefSummary, Vec<LangRu
             violation: UnityViolation::AsmdefHygiene.into(),
             span,
             message: format!("Assembly `{name}` is missing a non-empty `rootNamespace`"),
+        });
+    }
+    if allow_unsafe && let Ok(span) = Span::new(1, 1) {
+        findings.push(LangRuleFinding {
+            violation: UnityViolation::AsmdefHygiene.into(),
+            span,
+            message: format!(
+                "Assembly `{name}` enables `allowUnsafeCode: true` (forbidden in modular/VRC packages)"
+            ),
         });
     }
 

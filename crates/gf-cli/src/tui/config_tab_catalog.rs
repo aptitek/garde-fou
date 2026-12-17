@@ -4,8 +4,8 @@ use gf_core::{
     ArchetypeSetting, FeatureId, FrameworkId, GovernanceFlag, LanguageId, WorkspaceArchetype,
 };
 
-/// Ordered list of all 24 languages displayed in the Languages checkbox section.
-pub const ALL_LANGUAGES: [LanguageId; 24] = [
+/// Ordered list of all 25 languages displayed in the Languages checkbox section.
+pub const ALL_LANGUAGES: [LanguageId; 25] = [
     LanguageId::Rust,
     LanguageId::TypeScript,
     LanguageId::Python,
@@ -17,6 +17,7 @@ pub const ALL_LANGUAGES: [LanguageId; 24] = [
     LanguageId::Dart,
     LanguageId::McFunction,
     LanguageId::ShaderLab,
+    LanguageId::UnityYaml,
     LanguageId::Shell,
     LanguageId::PowerShell,
     LanguageId::Yaml,
@@ -32,8 +33,8 @@ pub const ALL_LANGUAGES: [LanguageId; 24] = [
     LanguageId::Html,
 ];
 
-/// Ordered list of all 31 frameworks displayed in the Frameworks checkbox section.
-pub const ALL_FRAMEWORKS: [FrameworkId; 31] = [
+/// Ordered list of all 32 frameworks displayed in the Frameworks checkbox section.
+pub const ALL_FRAMEWORKS: [FrameworkId; 32] = [
     FrameworkId::CargoWorkspace,
     FrameworkId::DockerCompose,
     FrameworkId::PostgreSql,
@@ -62,13 +63,14 @@ pub const ALL_FRAMEWORKS: [FrameworkId; 31] = [
     FrameworkId::Unity,
     FrameworkId::UnityPackage,
     FrameworkId::VrChat,
+    FrameworkId::Blender,
     FrameworkId::Obsidian,
     FrameworkId::Quarto,
     FrameworkId::Jupyter,
 ];
 
-/// Ordered list of all 14 features displayed in the Features checkbox section.
-pub const ALL_FEATURES: [FeatureId; 14] = [
+/// Ordered list of all 16 features displayed in the Features checkbox section.
+pub const ALL_FEATURES: [FeatureId; 16] = [
     FeatureId::Docker,
     FeatureId::GitHooks,
     FeatureId::TaskRunner,
@@ -83,6 +85,8 @@ pub const ALL_FEATURES: [FeatureId; 14] = [
     FeatureId::Storybook,
     FeatureId::AiMl,
     FeatureId::Diagrams,
+    FeatureId::VisualParity,
+    FeatureId::VrcQuest,
 ];
 
 /// Ordered list of all 8 archetype radio choices (`Auto` + 7 explicit archetypes).

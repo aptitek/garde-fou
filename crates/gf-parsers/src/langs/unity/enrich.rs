@@ -4,9 +4,9 @@ use gf_core::unity_summary::UnityDocumentSummary;
 use gf_core::{Language, RepoPath, UastDocument};
 
 use super::{
-    analyze_shader_source, analyze_udonsharp, analyze_unity_csharp, check_3d_backup_path,
-    parse_asmdef_json, parse_gitattributes_lfs, parse_unity_manifest_json, parse_unity_meta,
-    parse_vpm_manifest_json,
+    analyze_shader_source, analyze_udonsharp, analyze_unity_csharp, analyze_unity_yaml,
+    check_3d_backup_path, check_visual_manifest_json, parse_asmdef_json, parse_gitattributes_lfs,
+    parse_unity_manifest_json, parse_unity_meta, parse_vpm_manifest_json,
 };
 
 fn ensure_summary(doc: &mut UastDocument) -> &mut UnityDocumentSummary {
@@ -58,6 +58,14 @@ fn enrich_manifest_or_gitattributes(path: &RepoPath, source: &str, doc: &mut Uas
 pub fn enrich_unity_and_3d(lang: Language, path: &RepoPath, source: &str, doc: &mut UastDocument) {
     if let Some(backup) = check_3d_backup_path(path) {
         doc.lang_rule_findings.push(backup);
+    }
+    if let Some(manifest_err) = check_visual_manifest_json(path, source) {
+        doc.lang_rule_findings.push(manifest_err);
+    }
+    if lang == Language::UnityYaml {
+        doc.lang_rule_findings
+            .extend(analyze_unity_yaml(path, source));
+        return;
     }
     if lang == Language::ShaderLab {
         let (summary, findings) = analyze_shader_source(source);

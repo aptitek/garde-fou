@@ -185,7 +185,9 @@ pub fn stack_choices_for(archetype: WorkspaceArchetype) -> Vec<StackToken> {
         ],
         WorkspaceArchetype::Asset3d => vec![
             StackToken::Lang(LanguageId::ShaderLab),
+            StackToken::Lang(LanguageId::UnityYaml),
             StackToken::Lang(LanguageId::CSharp),
+            StackToken::Framework(FrameworkId::Blender),
             StackToken::Framework(FrameworkId::UnityPackage),
             StackToken::Framework(FrameworkId::Unity),
             StackToken::Framework(FrameworkId::VrChat),

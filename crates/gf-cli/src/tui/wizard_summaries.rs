@@ -39,6 +39,10 @@ const LANG_SUMMARIES: &[(LanguageId, &str)] = &[
         LanguageId::ShaderLab,
         "Shaders ShaderLab / HLSL / CGINC (VR Single-Pass)",
     ),
+    (
+        LanguageId::UnityYaml,
+        "Assets YAML Unity (.unity, .prefab, .controller)",
+    ),
 ];
 
 const FRAMEWORK_SUMMARIES: &[(FrameworkId, &str)] = &[
@@ -81,6 +85,10 @@ const FRAMEWORK_SUMMARIES: &[(FrameworkId, &str)] = &[
     (
         FrameworkId::VrChat,
         "VRChat SDK3 / VPM / UdonSharp & VR Shaders",
+    ),
+    (
+        FrameworkId::Blender,
+        "Pipeline Blender 3D Ground Truth & FBX (visual_manifest.json)",
     ),
 ];
 

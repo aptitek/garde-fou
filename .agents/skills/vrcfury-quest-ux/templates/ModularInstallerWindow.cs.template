@@ -1,0 +1,195 @@
+#if UNITY_EDITOR
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Custom.__MODULE_NAMESPACE__.Editor
+{
+    /// <summary>
+    /// Template 1-Click Installer & Readiness Window for com.custom.* modular packages.
+    /// Replace __MODULE_NAMESPACE__, __MODULE_TITLE__, and PrefabGuid / AssetPath constants.
+    /// </summary>
+    public class ModularInstallerWindow : EditorWindow
+    {
+        private const string ModuleTitle = "__MODULE_TITLE__";
+        private const string PrefabPath = "Packages/com.custom.__MODULE_ID__/Runtime/Prefabs/__PREFAB_NAME__.prefab";
+        private const string InstalledInstanceName = "[Custom] __MODULE_TITLE__";
+
+        private GameObject _targetRoot;
+        private Vector2 _scroll;
+
+        [MenuItem("Tools/Custom Modules/__MODULE_TITLE__ Installer")]
+        public static void ShowWindow()
+        {
+            var win = GetWindow<ModularInstallerWindow>(false, ModuleTitle, true);
+            win.minSize = new Vector2(420f, 340f);
+            win.AutoDetectTarget();
+            win.Show();
+        }
+
+        private void OnEnable()
+        {
+            AutoDetectTarget();
+        }
+
+        private void AutoDetectTarget()
+        {
+            if (_targetRoot != null) return;
+
+            if (Selection.activeGameObject != null)
+            {
+                _targetRoot = Selection.activeGameObject.transform.root.gameObject;
+                return;
+            }
+
+            // Detect VRCAvatarDescriptor or VRCSceneDescriptor without hard assembly coupling if SDK isn't loaded yet
+            foreach (GameObject root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                if (HasComponentByTypeName(root, "VRCAvatarDescriptor") || HasComponentByTypeName(root, "VRCSceneDescriptor"))
+                {
+                    _targetRoot = root;
+                    break;
+                }
+            }
+        }
+
+        private void OnGUI()
+        {
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            EditorGUILayout.Space(8);
+
+            EditorGUILayout.LabelField(ModuleTitle, EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Non-destructive modular installer. Installs cleanly without altering your stock base files and supports full Ctrl+Z Undo.",
+                MessageType.Info);
+
+            EditorGUILayout.Space(6);
+            DrawDependencyChecks();
+
+            EditorGUILayout.Space(8);
+            EditorGUILayout.LabelField("Target Avatar / Scene Root", EditorStyles.boldLabel);
+            _targetRoot = (GameObject)EditorGUILayout.ObjectField("Target Root", _targetRoot, typeof(GameObject), true);
+
+            if (GUILayout.Button("Auto-Detect in Active Scene"))
+            {
+                _targetRoot = null;
+                AutoDetectTarget();
+            }
+
+            EditorGUILayout.Space(10);
+            GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefabAsset == null)
+            {
+                EditorGUILayout.HelpBox($"Module prefab not found at:\n{PrefabPath}", MessageType.Error);
+            }
+
+            Transform existing = _targetRoot != null ? _targetRoot.transform.Find(InstalledInstanceName) : null;
+            if (existing != null)
+            {
+                EditorGUILayout.HelpBox($"Installed on '{_targetRoot.name}'. Ready to build or test in PlayMode.", MessageType.None);
+            }
+
+            using (new EditorGUI.DisabledScope(_targetRoot == null || prefabAsset == null))
+            {
+                GUI.backgroundColor = new Color(0.35f, 0.78f, 0.48f);
+                if (GUILayout.Button(existing == null ? "1-Click Install on Target" : "Reinstall / Refresh Module", GUILayout.Height(34)))
+                {
+                    InstallModule(prefabAsset, existing);
+                }
+                GUI.backgroundColor = Color.white;
+            }
+
+            using (new EditorGUI.DisabledScope(existing == null))
+            {
+                if (GUILayout.Button("Uninstall Module Cleanly"))
+                {
+                    UninstallModule(existing);
+                }
+            }
+
+            EditorGUILayout.Space(8);
+            EditorGUILayout.LabelField("Platform & Diagnostics", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Active Build Target:", EditorUserBuildSettings.activeBuildTarget.ToString());
+
+            if (GUILayout.Button("Select Installed Module in Hierarchy") && existing != null)
+            {
+                Selection.activeGameObject = existing.gameObject;
+                EditorGUIUtility.PingObject(existing.gameObject);
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawDependencyChecks()
+        {
+            EditorGUILayout.LabelField("Environment Readiness", EditorStyles.boldLabel);
+#if HAS_VRCFURY
+            DrawBadge("VRCFury", true, "Detected");
+#else
+            DrawBadge("VRCFury", false, "Missing com.vrcfury.vrcfury in ALCOM");
+#endif
+
+#if HAS_LILTOON
+            DrawBadge("lilToon Shader", true, "Detected");
+#else
+            DrawBadge("lilToon Shader", false, "Optional (install jp.lilxyzw.liltoon for PC toon materials)");
+#endif
+        }
+
+        private static void DrawBadge(string label, bool ok, string status)
+        {
+            EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
+            GUILayout.Label(ok ? "[OK]" : "[WARN]", EditorStyles.boldLabel, GUILayout.Width(52));
+            GUILayout.Label(label, GUILayout.Width(130));
+            GUILayout.Label(status);
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private void InstallModule(GameObject prefabAsset, Transform existing)
+        {
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName($"Install {ModuleTitle}");
+
+            if (existing != null)
+            {
+                Undo.DestroyObjectImmediate(existing.gameObject);
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset, _targetRoot.transform);
+            instance.name = InstalledInstanceName;
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            instance.transform.localScale = Vector3.one;
+
+            Undo.RegisterCreatedObjectUndo(instance, $"Create {InstalledInstanceName}");
+            EditorUtility.SetDirty(_targetRoot);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+            EditorSceneManager.MarkSceneDirty(_targetRoot.scene);
+            Undo.CollapseUndoOperations(undoGroup);
+
+            Selection.activeGameObject = instance;
+            Debug.Log($"[{ModuleTitle}] Successfully installed onto '{_targetRoot.name}'.");
+        }
+
+        private void UninstallModule(Transform existing)
+        {
+            if (existing == null) return;
+            Undo.DestroyObjectImmediate(existing.gameObject);
+            EditorUtility.SetDirty(_targetRoot);
+            EditorSceneManager.MarkSceneDirty(_targetRoot.scene);
+            Debug.Log($"[{ModuleTitle}] Cleanly removed from '{_targetRoot.name}'.");
+        }
+
+        private static bool HasComponentByTypeName(GameObject root, string shortTypeName)
+        {
+            foreach (Component c in root.GetComponentsInChildren<Component>(true))
+            {
+                if (c != null && c.GetType().Name == shortTypeName) return true;
+            }
+            return false;
+        }
+    }
+}
+#endif

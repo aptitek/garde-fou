@@ -6,6 +6,17 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.6.0] - 2026-12-17
+
+### Ajouté
+
+- **Skills & Synchronisation Hors-Ligne Blender → ALCOM/VPM → Unity → VRChat (`gf-core`, `gf-engine`)** :
+  - Intégration embarquée des 4 packs de skills (`alcom-vpm-packager`, `blender-visual-groundtruth`, `unity-instrumented-parity`, `vrcfury-quest-ux`) installés automatiquement hors-ligne par `garde sync` et `garde init`.
+- **Contexte Étendu (`LanguageId::UnityYaml`, `FrameworkId::Blender`, `FeatureId::VisualParity`, `FeatureId::VrcQuest`)** :
+  - Détection automatique des fichiers YAML Unity (`.unity`, `.prefab`, `.mat`, `.asset`, `.controller`, `.anim`), de Blender (`.blend`, `visual_manifest.json`) et des fonctionnalités `visual-parity` / `vrc-quest` dans le moteur et la TUI.
+- **Validations Unity, VRChat & Parité 3D (`GF064`, `GF080`, `GF081`)** :
+  - Ajout des règles `UNITY-STOCK-PKG-COMMITTED`, `UNITY-YAML-MISSING-SCRIPT`, `VRCHAT-MIXED-WRITE-DEFAULTS`, `PARITY-INVALID-VISUAL-MANIFEST`, du contrôle `allowUnsafeCode: true` dans `.asmdef`, et des exclusions `.gitignore` (`**/com.stock.*/`, `Temp/AgentDiagnostics/`).
+
 ## [0.5.3] - 2026-12-16
 
 ### Corrigé

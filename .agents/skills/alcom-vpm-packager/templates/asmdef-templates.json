@@ -1,0 +1,71 @@
+{
+  "runtime_asmdef": {
+    "name": "com.custom.module-name.runtime",
+    "rootNamespace": "Custom.ModuleName",
+    "references": [
+      "VRC.SDKBase",
+      "UdonSharp.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+      {
+        "name": "com.vrchat.worlds",
+        "expression": "3.0.0",
+        "define": "HAS_VRC_WORLDS"
+      },
+      {
+        "name": "com.vrchat.avatars",
+        "expression": "3.0.0",
+        "define": "HAS_VRC_AVATARS"
+      }
+    ],
+    "noEngineReferences": false
+  },
+  "editor_asmdef": {
+    "name": "com.custom.module-name.editor",
+    "rootNamespace": "Custom.ModuleName.Editor",
+    "references": [
+      "com.custom.module-name.runtime",
+      "VRC.SDKBase",
+      "VRC.SDKBase.Editor"
+    ],
+    "includePlatforms": [
+      "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+      {
+        "name": "com.vrcfury.vrcfury",
+        "expression": "1.0.0",
+        "define": "HAS_VRCFURY"
+      },
+      {
+        "name": "vrchat.jordo.easyquestswitch",
+        "expression": "1.0.0",
+        "define": "HAS_EASY_QUEST_SWITCH"
+      },
+      {
+        "name": "com.kurotu.vrc-quest-tools",
+        "expression": "2.0.0",
+        "define": "HAS_VRC_QUEST_TOOLS"
+      },
+      {
+        "name": "jp.lilxyzw.liltoon",
+        "expression": "1.0.0",
+        "define": "HAS_LILTOON"
+      }
+    ],
+    "noEngineReferences": false
+  }
+}

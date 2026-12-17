@@ -98,6 +98,10 @@ fn unity_violation_codes_and_remediations_are_canonical() {
         ),
         (UnityViolation::EmptyMessage, "UNITY-EMPTY-MESSAGE"),
         (UnityViolation::NewMonoBehaviour, "UNITY-NEW-MONOBEHAVIOUR"),
+        (
+            UnityViolation::YamlMissingScript,
+            "UNITY-YAML-MISSING-SCRIPT",
+        ),
     ];
     for (v, expected) in cases {
         assert_eq!(v.code(), expected);
@@ -123,6 +127,10 @@ fn vrchat_and_shader_violation_codes_are_canonical() {
         (
             VrChatViolation::SyncedWithoutSerializationOrOwner,
             "UDON-SYNCED-WITHOUT-SERIALIZATION-OR-OWNER",
+        ),
+        (
+            VrChatViolation::MixedWriteDefaults,
+            "VRCHAT-MIXED-WRITE-DEFAULTS",
         ),
     ];
     for (v, expected) in vrc_cases {
@@ -165,6 +173,10 @@ fn asset3d_and_dep_violation_codes_are_canonical() {
             Asset3dViolation::MissingGitLfsTracking,
             "ASSET3D-MISSING-GIT-LFS-TRACKING",
         ),
+        (
+            Asset3dViolation::InvalidVisualManifest,
+            "PARITY-INVALID-VISUAL-MANIFEST",
+        ),
     ];
     for (v, expected) in asset_cases {
         assert_eq!(v.code(), expected);
@@ -186,6 +198,10 @@ fn asset3d_and_dep_violation_codes_are_canonical() {
         (
             UnityDepViolation::CrossPackageGuidCollision,
             "UNITY-DEP-CROSS-PACKAGE-GUID-COLLISION",
+        ),
+        (
+            UnityDepViolation::StockPackageCommitted,
+            "UNITY-STOCK-PKG-COMMITTED",
         ),
     ];
     for (v, expected) in dep_cases {

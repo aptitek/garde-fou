@@ -7,6 +7,7 @@ use gf_core::diagnostic::Span;
 use gf_core::path::RepoPath;
 use gf_core::tool_ingest::LangRuleFinding;
 use gf_core::unity_violations::Asset3dViolation;
+use serde_json::Value;
 
 #[rustfmt::skip]
 const HEAVY_3D_EXTS: &[&str] = &[
@@ -62,4 +63,48 @@ fn extract_lfs_ext(line: &str) -> Option<String> {
 #[must_use]
 pub fn parse_gitattributes_lfs(source: &str) -> BTreeSet<String> {
     source.lines().filter_map(extract_lfs_ext).collect()
+}
+
+/// Validates a `visual_manifest.json` ground-truth contract emitted by `blender-visual-groundtruth`.
+#[must_use]
+pub fn check_visual_manifest_json(path: &RepoPath, source: &str) -> Option<LangRuleFinding> {
+    if !path
+        .file_name()
+        .eq_ignore_ascii_case("visual_manifest.json")
+    {
+        return None;
+    }
+    let span = Span::new(1, 1).ok()?;
+    let Ok(val) = serde_json::from_str::<Value>(source) else {
+        return Some(LangRuleFinding {
+            violation: Asset3dViolation::InvalidVisualManifest.into(),
+            span,
+            message: String::from("`visual_manifest.json` is not valid JSON"),
+        });
+    };
+    let Some(obj) = val.as_object() else {
+        return Some(LangRuleFinding {
+            violation: Asset3dViolation::InvalidVisualManifest.into(),
+            span,
+            message: String::from("`visual_manifest.json` root must be a JSON object"),
+        });
+    };
+    let has_bounds = obj
+        .get("bounds")
+        .and_then(Value::as_object)
+        .is_some_and(|b| b.contains_key("unitySizeMeters") && b.contains_key("unityCenter"));
+    let has_cameras = obj
+        .get("cameras")
+        .and_then(Value::as_object)
+        .is_some_and(|c| !c.is_empty());
+    if !has_bounds || !has_cameras {
+        return Some(LangRuleFinding {
+            violation: Asset3dViolation::InvalidVisualManifest.into(),
+            span,
+            message: String::from(
+                "`visual_manifest.json` is missing required `bounds` (`unitySizeMeters`/`unityCenter`) or non-empty `cameras`",
+            ),
+        });
+    }
+    None
 }

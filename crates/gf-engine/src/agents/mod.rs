@@ -12,7 +12,7 @@ use std::path::Path;
 
 use gf_core::{
     Config, EMBEDDED_GARDE_FOU_SKILL, ProjectContext, compose_agents_managed_block,
-    merge_agents_md, select_contextual_skills,
+    merge_agents_md, select_contextual_skills, select_embedded_vrc_skills,
 };
 
 use crate::config_loader::load_workspace_config;
@@ -82,6 +82,46 @@ fn ensure_embedded_core_skill(root: &Path) -> Result<bool, std::io::Error> {
     }
     fs::write(target, expected)?;
     Ok(true)
+}
+
+fn write_embedded_pack(
+    dir: &Path,
+    pack: &gf_core::EmbeddedSkillPack,
+    update: bool,
+) -> Result<bool, std::io::Error> {
+    if dir.join("SKILL.md").is_file() && !update {
+        return Ok(false);
+    }
+    let mut wrote_any = false;
+    for file in pack.files {
+        let target = dir.join(file.rel_path);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let expected = normalize_lf(file.content);
+        if fs::read_to_string(&target).is_ok_and(|prev| normalize_lf(&prev) == expected) {
+            continue;
+        }
+        fs::write(&target, expected)?;
+        wrote_any = true;
+    }
+    Ok(wrote_any)
+}
+
+fn ensure_embedded_vrc_skills(
+    root: &Path,
+    ctx: &ProjectContext,
+    config: &Config,
+    options: &SyncOptions,
+) -> Result<Vec<String>, std::io::Error> {
+    let mut installed = Vec::new();
+    let skills_root = root.join(SKILLS_REL_DIR);
+    for pack in select_embedded_vrc_skills(ctx, &config.agents.disabled_skills) {
+        if write_embedded_pack(&skills_root.join(pack.id), pack, options.update_skills)? {
+            installed.push(String::from(pack.id));
+        }
+    }
+    Ok(installed)
 }
 
 fn record_skill_outcome(id: String, outcome: SkillFetchOutcome, out: &mut RemoteSkillsOutcome) {
@@ -159,7 +199,12 @@ pub fn run_sync(root: &Path, options: &SyncOptions) -> Result<SyncReport, Engine
     let context = detect_project_context(root, &files, config);
 
     let core_written = ensure_embedded_core_skill(root)?;
+    let vrc_written = ensure_embedded_vrc_skills(root, &context, config, options)?;
     let mut skills_out = sync_remote_skills(root, &context, config, options);
+    for id in vrc_written {
+        skills_out.preserved.retain(|p| p != &id);
+        skills_out.installed.push(id);
+    }
     if core_written {
         skills_out.installed.insert(0, String::from(CORE_SKILL_ID));
     }

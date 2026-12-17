@@ -141,11 +141,13 @@ const BUILTINS: [RemoteSkillSpec; 11] = [
     builtin("json-canvas", "kepano/obsidian-skills", "plugins/obsidian/skills/json-canvas", "JSON Canvas 1.0 (.canvas) node and edge graph authoring."),
 ];
 
-/// Returns `true` when `skill_id` is part of the built-in Garde-fou `skills.sh` catalog
+/// Returns `true` when `skill_id` is part of the built-in Garde-fou `skills.sh` or embedded skill catalog
 /// (excluding user-authored custom skills under `.agents/skills/`).
 #[must_use]
 pub fn is_catalog_skill_id(skill_id: &str) -> bool {
-    skill_id == "garde-fou" || BUILTINS.iter().any(|s| s.id == skill_id)
+    skill_id == "garde-fou"
+        || BUILTINS.iter().any(|s| s.id == skill_id)
+        || crate::embedded_vrc_skills::is_embedded_vrc_skill_id(skill_id)
 }
 
 #[rustfmt::skip]

@@ -14,7 +14,7 @@ pub const CORE_FRAGMENT: &str = include_str!("../../../content/agent-fragments/c
 /// Six-domain segregation fragment (`GF060`–`GF066`).
 pub const DOMAINS_FRAGMENT: &str = include_str!("../../../content/agent-fragments/domains.md");
 
-const LANGUAGE_FRAGMENTS: [&str; 24] = [
+const LANGUAGE_FRAGMENTS: [&str; 25] = [
     include_str!("../../../content/agent-fragments/lang-rust.md"),
     include_str!("../../../content/agent-fragments/lang-typescript.md"),
     include_str!("../../../content/agent-fragments/lang-python.md"),
@@ -39,9 +39,10 @@ const LANGUAGE_FRAGMENTS: [&str; 24] = [
     include_str!("../../../content/agent-fragments/lang-dart.md"),
     include_str!("../../../content/agent-fragments/lang-mcfunction.md"),
     include_str!("../../../content/agent-fragments/lang-shaderlab.md"),
+    include_str!("../../../content/agent-fragments/lang-unity-yaml.md"),
 ];
 
-const FEATURE_FRAGMENTS: [&str; 14] = [
+const FEATURE_FRAGMENTS: [&str; 16] = [
     include_str!("../../../content/agent-fragments/feat-docker.md"),
     include_str!("../../../content/agent-fragments/feat-git-hooks.md"),
     include_str!("../../../content/agent-fragments/feat-ci-github.md"),
@@ -56,9 +57,11 @@ const FEATURE_FRAGMENTS: [&str; 14] = [
     include_str!("../../../content/agent-fragments/feat-w3c-a11y.md"),
     include_str!("../../../content/agent-fragments/feat-ai-ml.md"),
     include_str!("../../../content/agent-fragments/feat-diagrams.md"),
+    include_str!("../../../content/agent-fragments/feat-visual-parity.md"),
+    include_str!("../../../content/agent-fragments/feat-vrc-quest.md"),
 ];
 
-const FRAMEWORK_FRAGMENTS: [&str; 31] = [
+const FRAMEWORK_FRAGMENTS: [&str; 32] = [
     include_str!("../../../content/agent-fragments/fw-cargo-workspace.md"),
     include_str!("../../../content/agent-fragments/fw-react.md"),
     include_str!("../../../content/agent-fragments/fw-astro.md"),
@@ -90,6 +93,7 @@ const FRAMEWORK_FRAGMENTS: [&str; 31] = [
     include_str!("../../../content/agent-fragments/fw-unity.md"),
     include_str!("../../../content/agent-fragments/fw-unity.md"),
     include_str!("../../../content/agent-fragments/fw-vrchat.md"),
+    include_str!("../../../content/agent-fragments/fw-blender.md"),
 ];
 
 const ARCH_MINIMAL_FRAGMENT: &str =

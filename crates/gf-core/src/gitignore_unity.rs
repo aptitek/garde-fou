@@ -28,12 +28,15 @@ const UNITY_IGNORES: &[&str] = &[
     ".vs/",
 ];
 
-/// `VRChat` / `VRCFury` / NDMF / Quest converter temporary output.
+/// `VRChat` / `VPM` / `VRCFury` / NDMF / Quest converter & `com.stock.*` ignores.
 const VRCHAT_IGNORES: &[&str] = &[
     "/[Aa]ssets/VRCQuestToolsOutput*",
     "/[Aa]ssets/com.vrcfury.temp*",
     "/[Aa]ssets/_VRCFury*",
     "/[Pp]ackages/com.vrcfury.temp*",
+    "**/com.stock.*/",
+    "Packages/com.stock.*",
+    "Temp/AgentDiagnostics/",
     "ClientSimStorage/",
     ".audiolink_pipeline/",
 ];

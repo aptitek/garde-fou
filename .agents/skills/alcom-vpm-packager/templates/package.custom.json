@@ -1,0 +1,22 @@
+{
+  "name": "com.custom.module-name",
+  "displayName": "Custom Module Name",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "Modular VRChat package managed locally via ALCOM/VPM.",
+  "author": {
+    "name": "Custom Author"
+  },
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.7.0 <4.0.0",
+    "com.vrcfury.vrcfury": ">=1.1100.0",
+    "jp.lilxyzw.liltoon": ">=1.8.0"
+  },
+  "samples": [
+    {
+      "displayName": "Sandbox Test Scene",
+      "description": "Isolated test scene for visual parity and VRCFury bake verification.",
+      "path": "Samples~/SandboxDemo"
+    }
+  ]
+}

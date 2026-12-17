@@ -33,6 +33,7 @@ const SOURCE_LANGUAGE_MAP: &[(Language, LanguageId)] = &[
     (Language::Toml, LanguageId::Toml), (Language::Sql, LanguageId::Sql),
     (Language::PlSql, LanguageId::PlSql), (Language::Astro, LanguageId::Astro),
     (Language::Html, LanguageId::Html), (Language::ShaderLab, LanguageId::ShaderLab),
+    (Language::UnityYaml, LanguageId::UnityYaml),
 ];
 const PANDA_CONFIGS: &[&str] = &["panda.config.ts", "panda.config.mjs", "panda.config.js"];
 const WRANGLER_CONFIGS: &[&str] = &["wrangler.toml", "wrangler.jsonc", "wrangler.json"];
@@ -236,12 +237,11 @@ pub fn detect_project_context(root: &Path, discovered_files: &[RepoPath], config
     detect_domain_features_into(root, discovered_files, config, &mut ctx.features);
     detect_frameworks_into(root, discovered_files, &mut ctx.frameworks);
     detect_extra_frameworks_into(root, discovered_files, &mut ctx.languages, &mut ctx.frameworks);
-    if ctx.frameworks.contains(&FrameworkId::NiceGui) {
-        ctx.features.insert(FeatureId::Ui);
-    }
-    if [FrameworkId::PyTorch, FrameworkId::TensorFlow, FrameworkId::LangChain].iter().any(|fw| ctx.frameworks.contains(fw)) {
-        ctx.features.insert(FeatureId::AiMl);
-    }
+    if ctx.frameworks.contains(&FrameworkId::NiceGui) { ctx.features.insert(FeatureId::Ui); }
+    if [FrameworkId::PyTorch, FrameworkId::TensorFlow, FrameworkId::LangChain].iter().any(|fw| ctx.frameworks.contains(fw)) { ctx.features.insert(FeatureId::AiMl); }
+    let has_parity_file = discovered_files.iter().any(|p| p.file_name().eq_ignore_ascii_case("visual_manifest.json") || p.file_name().eq_ignore_ascii_case("AgentVisualParityProbe.cs"));
+    if has_parity_file || (ctx.frameworks.contains(&FrameworkId::Blender) && ctx.frameworks.contains(&FrameworkId::Unity)) { ctx.features.insert(FeatureId::VisualParity); }
+    if ctx.frameworks.contains(&FrameworkId::VrChat) { ctx.features.insert(FeatureId::VrcQuest); }
     ctx.archetype = match config.project.archetype {
         ArchetypeSetting::Explicit(arch) => arch,
         ArchetypeSetting::Auto => detect_workspace_archetype(root, discovered_files, &ctx),

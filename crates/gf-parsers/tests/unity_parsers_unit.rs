@@ -133,3 +133,40 @@ fn unity_and_vpm_manifest_parsers_extract_dependencies_and_locked_versions() {
     }
     assert!(parse_vpm_manifest_json("invalid").is_none());
 }
+
+#[test]
+fn unity_yaml_asmdef_unsafe_and_visual_manifest_are_checked()
+-> Result<(), Box<dyn std::error::Error>> {
+    use gf_parsers::langs::unity::{
+        analyze_unity_yaml, check_visual_manifest_json, parse_asmdef_json,
+    };
+
+    let prefab = RepoPath::new("Assets/Prefabs/Avatar.prefab")?;
+    let yaml_bad = "--- !u!114 &123\nMonoBehaviour:\n  m_Enabled: 1\n  m_Script: {fileID: 0}\n";
+    let findings = analyze_unity_yaml(&prefab, yaml_bad);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].violation.code(), "UNITY-YAML-MISSING-SCRIPT");
+
+    let ctrl = RepoPath::new("Assets/FX.controller")?;
+    let ctrl_bad = "m_WriteDefaultValues: 1\n---\nm_WriteDefaultValues: 0\n";
+    let ctrl_findings = analyze_unity_yaml(&ctrl, ctrl_bad);
+    assert_eq!(ctrl_findings.len(), 1);
+    assert_eq!(
+        ctrl_findings[0].violation.code(),
+        "VRCHAT-MIXED-WRITE-DEFAULTS"
+    );
+
+    let (_, asm_findings) = parse_asmdef_json(
+        r#"{"name":"Custom.Mod","rootNamespace":"Custom.Mod","allowUnsafeCode":true}"#,
+    )
+    .ok_or("asmdef parse")?;
+    assert_eq!(asm_findings.len(), 1);
+    assert_eq!(asm_findings[0].violation.code(), "UNITY-ASMDEF-HYGIENE");
+
+    let vm = RepoPath::new("Build/GroundTruth/visual_manifest.json")?;
+    assert!(check_visual_manifest_json(&vm, r#"{"bounds":{}}"#).is_some());
+    let ok_vm =
+        r#"{"bounds":{"unitySizeMeters":[1,2,1],"unityCenter":[0,1,0]},"cameras":{"front":{}}}"#;
+    assert!(check_visual_manifest_json(&vm, ok_vm).is_none());
+    Ok(())
+}

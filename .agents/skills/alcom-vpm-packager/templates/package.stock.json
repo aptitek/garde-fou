@@ -1,0 +1,14 @@
+{
+  "name": "com.stock.vendor-asset",
+  "displayName": "[STOCK - DO NOT COMMIT] Vendor Asset Base",
+  "version": "1.0.0",
+  "unity": "2022.3",
+  "description": "Commercial/generic stock asset wrapped as a local-only ALCOM VPM package. NEVER commit or distribute publicly.",
+  "private": true,
+  "author": {
+    "name": "Original Commercial Vendor (Local Wrapper)"
+  },
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.7.0 <4.0.0"
+  }
+}
