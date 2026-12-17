@@ -74,6 +74,16 @@ fn stock_vpm_package_committed_is_blocked() -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
+fn asset_doc(path: &str, ext: &str) -> Result<UastDocument, Box<dyn std::error::Error>> {
+    let mut doc = UastDocument::new(RepoPath::new(path)?, Language::BinaryAsset, 1, 1)?;
+    doc.asset = Some(AssetDocument {
+        byte_size: 128,
+        extension: String::from(ext),
+        hazards: Vec::new(),
+    });
+    Ok(doc)
+}
+
 #[test]
 fn standalone_stock_root_and_unity_yaml_skip_false_positives()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -108,21 +118,10 @@ fn standalone_stock_root_and_unity_yaml_skip_false_positives()
         "Samples~/c.png",
         "Packages/d.png",
     ] {
-        let mut doc = UastDocument::new(RepoPath::new(ok_path)?, Language::BinaryAsset, 1, 1)?;
-        doc.asset = Some(AssetDocument {
-            byte_size: 128,
-            extension: String::from("fbx"),
-            hazards: Vec::new(),
-        });
+        let doc = asset_doc(ok_path, "fbx")?;
         assert_eq!(evaluate_document(&doc, &cfg), Vec::new());
     }
-    let mut bad_doc =
-        UastDocument::new(RepoPath::new("src/leak.png")?, Language::BinaryAsset, 1, 1)?;
-    bad_doc.asset = Some(AssetDocument {
-        byte_size: 128,
-        extension: String::from("png"),
-        hazards: Vec::new(),
-    });
+    let bad_doc = asset_doc("src/leak.png", "png")?;
     assert_ne!(evaluate_document(&bad_doc, &cfg), Vec::new());
     Ok(())
 }
