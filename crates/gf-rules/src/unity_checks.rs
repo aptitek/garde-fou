@@ -184,12 +184,13 @@ fn check_stock_vpm_committed(docs: &[UastDocument], out: &mut Vec<Diagnostic>) {
     let v = UnityDepViolation::StockPackageCommitted;
     for doc in docs {
         let stock_path = is_stock_vpm_path(doc.path.as_str());
-        let stock_pkg = doc
-            .unity
-            .as_ref()
-            .and_then(|u| u.manifest.as_ref())
-            .and_then(|m| m.package_name.as_deref())
-            .is_some_and(|n| n.starts_with("com.stock."));
+        let stock_pkg = doc.path.as_str() != "package.json"
+            && doc
+                .unity
+                .as_ref()
+                .and_then(|u| u.manifest.as_ref())
+                .and_then(|m| m.package_name.as_deref())
+                .is_some_and(|n| n.starts_with("com.stock."));
         if stock_path || stock_pkg {
             push_diag(
                 out,

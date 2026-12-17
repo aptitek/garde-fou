@@ -6,6 +6,16 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.6.1] - 2026-12-17
+
+### Corrigé
+
+- **Faux Positifs Unity & VRChat (`gf-core`, `gf-rules`, `gf-engine`)** :
+  - Exemption de `Language::UnityYaml` (`.unity`, `.prefab`, `.mat`, `.asset`, `.controller`, `.anim`) de la limite de lignes `GF001`.
+  - Repli binaire gracieux dans `file_loader` lorsque des assets Unity contiennent des données non-UTF-8.
+  - Exemption de `package.json` racine autonome (`com.stock.*` hors dépôt) pour `UNITY-STOCK-PKG-COMMITTED` et de `<root_gov>.meta` (`garde.lock.meta`, `AGENTS.md.meta`, etc.) pour `UNITY-ORPHAN-META`.
+  - Ajout de l'alias serde `lfs_threshold_bytes` vers `domains.max_asset_bytes` dans `garde-fou.toml`.
+
 ## [0.6.0] - 2026-12-17
 
 ### Ajouté

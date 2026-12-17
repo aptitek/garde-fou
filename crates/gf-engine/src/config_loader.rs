@@ -166,7 +166,10 @@ fn merge_domains(raw: Option<DomainsSection>) -> DomainLayoutConfig {
         texte_globs: d.texte_globs.unwrap_or(base.texte_globs),
         contenus_globs: d.contenus_globs.unwrap_or(base.contenus_globs),
         asset_globs: d.asset_globs.unwrap_or(base.asset_globs),
-        max_asset_bytes: d.max_asset_bytes.unwrap_or(base.max_asset_bytes),
+        max_asset_bytes: d
+            .max_asset_bytes
+            .or(d.lfs_threshold_bytes)
+            .unwrap_or(base.max_asset_bytes),
         legacy_css_sunset: d.legacy_css_sunset.unwrap_or(base.legacy_css_sunset),
     }
 }

@@ -190,6 +190,14 @@ fn check_contenus_and_local_texte(
     }
 }
 
+fn is_unity_3d_asset_dir(raw: &str) -> bool {
+    raw.starts_with("Assets/")
+        || raw.starts_with("Sources/")
+        || raw.starts_with("Sources~/")
+        || raw.starts_with("Samples~/")
+        || raw.starts_with("Packages/")
+}
+
 fn check_local_asset(
     doc: &UastDocument,
     domain: DomainKind,
@@ -199,7 +207,7 @@ fn check_local_asset(
     let Some(asset) = &doc.asset else {
         return;
     };
-    if domain != DomainKind::Asset {
+    if domain != DomainKind::Asset && !is_unity_3d_asset_dir(doc.path.as_str()) {
         out.push(domain_diag(
             "GF064",
             format!("static asset `{}` placed outside `Asset` domain", doc.path),

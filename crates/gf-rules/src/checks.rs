@@ -99,6 +99,7 @@ fn should_enforce_line_cap(doc: &UastDocument) -> bool {
             | Language::Notebook
             | Language::Quarto
             | Language::JsonCanvas
+            | Language::UnityYaml
             | Language::BinaryAsset
             | Language::Unknown
     ) && !gf_core::is_django_migration_path(doc.path.as_str())

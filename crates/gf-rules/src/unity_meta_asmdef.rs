@@ -34,8 +34,9 @@ fn is_unity_ignored_segment(seg: &str) -> bool {
 
 fn is_unity_meta_tracked(path: &RepoPath, is_package_root: bool) -> bool {
     let raw = path.as_str();
+    let base = raw.strip_suffix(".meta").unwrap_or(raw);
     let is_root_gov = matches!(
-        raw,
+        base,
         "garde-fou.toml"
             | "garde.lock"
             | "AGENTS.md"

@@ -84,7 +84,13 @@ pub fn load_or_analyze_file(
     if detect_language(repo_path) == Language::BinaryAsset {
         return load_binary_asset_outcome(root, repo_path, ctx);
     }
-    let raw_source = fs::read_to_string(root.join(repo_path.as_str()))?;
+    let raw_source = match fs::read_to_string(root.join(repo_path.as_str())) {
+        Ok(s) => s,
+        Err(err) if err.kind() == std::io::ErrorKind::InvalidData => {
+            return load_binary_asset_outcome(root, repo_path, ctx);
+        }
+        Err(err) => return Err(err.into()),
+    };
     let source = normalize_lf(&raw_source);
     let content_hash = CacheKey::from_bytes(source.as_bytes());
     let file_key = CacheKey::for_file(

@@ -128,6 +128,7 @@ pub struct DomainsSection {
     pub contenus_globs: Option<Vec<String>>,
     pub asset_globs: Option<Vec<String>>,
     pub max_asset_bytes: Option<u64>,
+    pub lfs_threshold_bytes: Option<u64>,
     pub legacy_css_sunset: Option<Vec<String>>,
 }
 

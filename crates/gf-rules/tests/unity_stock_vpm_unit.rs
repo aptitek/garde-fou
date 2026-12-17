@@ -1,4 +1,4 @@
-//! Unit tests for `UNITY-STOCK-PKG-COMMITTED` (`GF064`).
+//! Unit tests for `UNITY-STOCK-PKG-COMMITTED` (`GF064`) and standalone Unity YAML/package exemptions.
 
 use gf_core::unity_summary::{UnityDocumentSummary, UnityManifestSummary};
 use gf_core::{Config, FrameworkId, Language, ProjectContext, RepoPath, UastDocument};
@@ -14,34 +14,28 @@ fn doc_with_unity(
     Ok(doc)
 }
 
+fn manifest_doc(path: &str, pkg_name: &str) -> Result<UastDocument, Box<dyn std::error::Error>> {
+    doc_with_unity(
+        path,
+        Language::Json,
+        UnityDocumentSummary {
+            manifest: Some(UnityManifestSummary {
+                package_name: Some(String::from(pkg_name)),
+                is_unity_package_json: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    )
+}
+
 #[test]
 fn stock_vpm_package_committed_is_blocked() -> Result<(), Box<dyn std::error::Error>> {
     let mut ctx = ProjectContext::default();
     ctx.frameworks.insert(FrameworkId::VrChat);
-    let stock_manifest = UnityDocumentSummary {
-        manifest: Some(UnityManifestSummary {
-            package_name: Some(String::from("com.stock.furry-base")),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
     let docs = vec![
-        doc_with_unity(
-            "Packages/com.custom.ok/package.json",
-            Language::Json,
-            UnityDocumentSummary {
-                manifest: Some(UnityManifestSummary {
-                    package_name: Some(String::from("com.custom.ok")),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            },
-        )?,
-        doc_with_unity(
-            "Packages/alias/package.json",
-            Language::Json,
-            stock_manifest,
-        )?,
+        manifest_doc("Packages/com.custom.ok/package.json", "com.custom.ok")?,
+        manifest_doc("Packages/alias/package.json", "com.stock.furry-base")?,
         UastDocument::new(
             RepoPath::new("com.stock.root/a.txt")?,
             Language::Unknown,
@@ -75,6 +69,35 @@ fn stock_vpm_package_committed_is_blocked() -> Result<(), Box<dyn std::error::Er
             "Packages/com.stock.pkg/a.txt",
             "com.stock.root/a.txt",
         ]
+    );
+    Ok(())
+}
+
+#[test]
+fn standalone_stock_root_and_unity_yaml_skip_false_positives()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut standalone = ProjectContext::default();
+    standalone.frameworks.insert(FrameworkId::UnityPackage);
+    let mut mat = UastDocument::new(
+        RepoPath::new("Moon/lambert2.mat")?,
+        Language::UnityYaml,
+        1,
+        1,
+    )?;
+    mat.total_lines = 743;
+    let docs = vec![
+        manifest_doc("package.json", "com.stock.moon")?,
+        UastDocument::new(RepoPath::new("garde.lock.meta")?, Language::Unknown, 1, 1)?,
+        mat,
+    ];
+    let diags = evaluate_workspace_sorted(&docs, &standalone, &Config::strict_defaults());
+    assert!(
+        !diags.iter().any(|d| {
+            d.message.contains("UNITY-STOCK-PKG-COMMITTED")
+                || d.message.contains("UNITY-ORPHAN-META")
+                || d.rule_id == "GF001"
+        }),
+        "unexpected false positives: {diags:#?}"
     );
     Ok(())
 }

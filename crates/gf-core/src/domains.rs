@@ -80,6 +80,7 @@ pub struct DomainLayoutConfig {
     /// Globs matching `DomainKind::Asset` (static assets).
     pub asset_globs: Vec<String>,
     /// Maximum allowed size in bytes for a single static asset (`GF064`).
+    #[serde(alias = "lfs_threshold_bytes")]
     pub max_asset_bytes: u64,
     /// Monotonically decreasing list of legacy CSS files tolerated during Panda CSS migration (`GF061`).
     #[serde(default)]

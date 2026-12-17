@@ -1,9 +1,16 @@
 //! Unit tests for embedded VRC/Blender/Unity skills and extended context variants.
 
 use gf_core::{
-    FeatureId, FrameworkId, LanguageId, ProjectContext, is_catalog_skill_id,
+    FeatureId, FrameworkId, LanguageId, ProjectContext, WorkspaceArchetype, is_catalog_skill_id,
     select_embedded_vrc_skills,
 };
+
+fn selected_ids(ctx: &ProjectContext, disabled: &[String]) -> Vec<&'static str> {
+    select_embedded_vrc_skills(ctx, disabled)
+        .iter()
+        .map(|s| s.id)
+        .collect()
+}
 
 #[test]
 fn embedded_vrc_skills_and_new_context_variants_resolve() {
@@ -27,8 +34,7 @@ fn embedded_vrc_skills_and_new_context_variants_resolve() {
     let mut ctx = ProjectContext::default();
     ctx.frameworks.insert(FrameworkId::VrChat);
     ctx.frameworks.insert(FrameworkId::Blender);
-    let selected = select_embedded_vrc_skills(&ctx, &[]);
-    let ids: Vec<&str> = selected.iter().map(|s| s.id).collect();
+    let ids = selected_ids(&ctx, &[]);
     assert_eq!(
         ids,
         vec![
@@ -39,38 +45,37 @@ fn embedded_vrc_skills_and_new_context_variants_resolve() {
         ]
     );
     assert!(ids.iter().all(|id| is_catalog_skill_id(id)));
+}
 
+#[test]
+fn embedded_vrc_skills_selection_branches_and_disables() {
     let empty = ProjectContext::default();
-    assert!(select_embedded_vrc_skills(&empty, &[]).is_empty());
+    assert_eq!(selected_ids(&empty, &[]), Vec::<&str>::new());
 
     let mut unity_only = ProjectContext::default();
     unity_only.frameworks.insert(FrameworkId::Unity);
-    let u_ids: Vec<&str> = select_embedded_vrc_skills(&unity_only, &[])
-        .iter()
-        .map(|s| s.id)
-        .collect();
-    assert_eq!(u_ids, vec!["unity-instrumented-parity"]);
-    assert!(
-        select_embedded_vrc_skills(&unity_only, &[String::from("unity-instrumented-parity")])
-            .is_empty()
+    assert_eq!(
+        selected_ids(&unity_only, &[]),
+        vec!["unity-instrumented-parity"]
+    );
+    assert_eq!(
+        selected_ids(&unity_only, &[String::from("unity-instrumented-parity")]),
+        Vec::<&str>::new()
     );
 
-    let mut asset3d = ProjectContext::default();
-    asset3d.archetype = gf_core::WorkspaceArchetype::Asset3d;
-    let a_ids: Vec<&str> = select_embedded_vrc_skills(&asset3d, &[])
-        .iter()
-        .map(|s| s.id)
-        .collect();
-    assert_eq!(a_ids, vec!["blender-visual-groundtruth"]);
+    let asset3d = ProjectContext {
+        archetype: WorkspaceArchetype::Asset3d,
+        ..Default::default()
+    };
+    assert_eq!(
+        selected_ids(&asset3d, &[]),
+        vec!["blender-visual-groundtruth"]
+    );
 
     let mut parity_only = ProjectContext::default();
     parity_only.features.insert(FeatureId::VisualParity);
-    let p_ids: Vec<&str> = select_embedded_vrc_skills(&parity_only, &[])
-        .iter()
-        .map(|s| s.id)
-        .collect();
     assert_eq!(
-        p_ids,
+        selected_ids(&parity_only, &[]),
         vec!["blender-visual-groundtruth", "unity-instrumented-parity"]
     );
 }
