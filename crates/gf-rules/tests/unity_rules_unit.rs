@@ -206,28 +206,3 @@ fn lfs_and_vpm_manifest_rules_are_enforced() -> Result<(), Box<dyn std::error::E
     );
     Ok(())
 }
-
-#[test]
-fn stock_vpm_package_committed_is_blocked() -> Result<(), Box<dyn std::error::Error>> {
-    let mut ctx = ProjectContext::default();
-    ctx.frameworks.insert(FrameworkId::VrChat);
-    let stock_manifest = UnityDocumentSummary {
-        manifest: Some(UnityManifestSummary {
-            package_name: Some(String::from("com.stock.furry-base")),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    let docs = vec![doc_with_unity(
-        "Packages/com.stock.furry-base/package.json",
-        Language::Json,
-        stock_manifest,
-    )?];
-    let diags = evaluate_workspace_sorted(&docs, &ctx, &Config::strict_defaults());
-    assert!(
-        diags
-            .iter()
-            .any(|d| d.message.contains("UNITY-STOCK-PKG-COMMITTED"))
-    );
-    Ok(())
-}

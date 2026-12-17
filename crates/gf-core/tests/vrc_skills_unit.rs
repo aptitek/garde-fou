@@ -39,4 +39,38 @@ fn embedded_vrc_skills_and_new_context_variants_resolve() {
         ]
     );
     assert!(ids.iter().all(|id| is_catalog_skill_id(id)));
+
+    let empty = ProjectContext::default();
+    assert!(select_embedded_vrc_skills(&empty, &[]).is_empty());
+
+    let mut unity_only = ProjectContext::default();
+    unity_only.frameworks.insert(FrameworkId::Unity);
+    let u_ids: Vec<&str> = select_embedded_vrc_skills(&unity_only, &[])
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(u_ids, vec!["unity-instrumented-parity"]);
+    assert!(
+        select_embedded_vrc_skills(&unity_only, &[String::from("unity-instrumented-parity")])
+            .is_empty()
+    );
+
+    let mut asset3d = ProjectContext::default();
+    asset3d.archetype = gf_core::WorkspaceArchetype::Asset3d;
+    let a_ids: Vec<&str> = select_embedded_vrc_skills(&asset3d, &[])
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(a_ids, vec!["blender-visual-groundtruth"]);
+
+    let mut parity_only = ProjectContext::default();
+    parity_only.features.insert(FeatureId::VisualParity);
+    let p_ids: Vec<&str> = select_embedded_vrc_skills(&parity_only, &[])
+        .iter()
+        .map(|s| s.id)
+        .collect();
+    assert_eq!(
+        p_ids,
+        vec!["blender-visual-groundtruth", "unity-instrumented-parity"]
+    );
 }
