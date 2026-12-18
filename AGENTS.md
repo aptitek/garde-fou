@@ -92,9 +92,9 @@ Crate boundaries are enforced by the compiler and architecture tests (`tests/arc
 ### Architectural & Code Discipline
 
 - Respect **Functional Core, Imperative Shell**: isolate pure deterministic domain transformations from filesystem, network, and process side effects.
-- Enforce **SRP** (single responsibility per file and callable), **DRY** (extract genuine structural duplicates instead of renaming variables cosmetically), **KISS** (flat control flow, guard clauses, no nested ternaries or Law of Demeter property trains), and **YAGNI** (no speculative barrel `export *` or single-implementation interfaces).
-- Never silence or bypass static analysis: inline suppression comments, unjustified lint attributes, `TODO`/`FIXME` placeholders in production code, and `--no-verify` Git commits are strictly forbidden (`GF070`, `GF074`).
-- Every automated test must assert real observable behavior or algebraic invariants (`GF076`); assertion-free smoke stubs and constant tautologies are blocked.
+- Enforce **SRP** (single responsibility per file and callable — split by cohesive domain concepts, never create catch-all `*_aux.*`, `*_helper.*`, `*_helpers.*`, `*_util.*`, `*_utils.*`, `*_misc.*`, `*_tmp.*`, `*_temp.*`, or `*_batch_*.*` files in `Code`), **DRY** (extract genuine structural duplicates instead of renaming variables cosmetically), **KISS** (flat control flow, guard clauses, no nested ternaries or Law of Demeter property trains), and **YAGNI** (no speculative barrel `export *` or single-implementation interfaces).
+- Never silence or bypass static analysis: inline suppression comments, unjustified lint attributes, `#[mutants::skip]` in pure crates, `TODO`/`FIXME` placeholders in production code, and `--no-verify` Git commits are strictly forbidden (`GF070`, `GF074`).
+- Every automated test must assert real observable behavior or algebraic invariants by invoking domain functions/methods (`GF076`); assertion-free smoke stubs, constant/`size_of` tautologies, and struct-literal field-echo tests are blocked.
 
 ### Mandatory Verification Loop
 
@@ -111,13 +111,16 @@ Crate boundaries are enforced by the compiler and architecture tests (`tests/arc
 - **`Forme`**: stylesheets and themes (`styles/`, `tokens/`). Primitive `#hex`/`px`/`oklch` values live exclusively inside token files; component stylesheets consume `var(--token)` without `!important` (`GF061`).
 - **`Texte`**: pure plain-text `i18n` dictionaries (`locales/`), kept 100% key-symmetric across locales with zero HTML markup (`GF062`).
 - **`Contenus`**: editorial Markdown/MDX (`content/`, `courses/`, `docs/`) as Single Source of Truth, free of raw HTML, hooks, or stylesheet imports (`GF063`).
-- **`Asset`**: confined static media and sanitized SVGs (`assets/`, `public/`, `static/`) within `max_asset_bytes`, with zero broken links or unreferenced orphans (`GF064`).
+- **`Asset`**: confined static media and sanitized SVGs (`assets/`, `public/`, `static/`) within `max_asset_bytes` (checked across all Git-tracked media binaries including `.agents/**` and `docs/**` unless tracked via Git LFS in `.gitattributes`), with zero broken links or unreferenced orphans (`GF064`).
 
 ## Rust Quality Standards (Edition 2024)
 
 ### Safety, Error Handling & Idioms
 
 - Forbid `unsafe`, `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, `unimplemented!()`, and `dbg!()` in both production modules and tests (`GF010`).
+- Forbid textual numeric casts (`format!(...).parse::<Num>()`, `.to_string().parse::<Num>()`, `RUST-TEXTUAL-NUMERIC-CAST`) and production Debug serialization (`format!("{x:?}")` outside `tracing::*`, `log::*`, `#[error(...)]`, `Err(...)`, and tests, `RUST-DEBUG-FORMAT-SERIALIZATION`, `GF080`).
+- Never spawn `Command::new("curl")` or `Command::new("wget")` in production `Code` (`RUST-FORBIDDEN-SUBPROCESS`), and isolate all `std::process::Command` / `tokio::process::Command` invocations inside adapters declared in `[architecture].process_allowed_globs` or `io_allowed_crates` (`RUST-UNSCOPED-COMMAND`, `GF080`).
+- Never neutralize mutation testing with `#[mutants::skip]` in pure crates (`GF070`; allowed only in authorized I/O adapters with an explicit `// mutants-skip-reason:` justification).
 - Propagate recoverable failures algebraically via `Result<T, E>` (or applicative `Validation<T, E>`) using `?`, and document `# Errors` on every fallible public item.
 - Prefer borrowed slices (`&str`, `&[T]`) over premature `.clone()`, deterministic `BTreeMap`/`BTreeSet` when output ordering matters, and small structs (`<= 2` booleans).
 - Keep `cargo clippy --workspace --all-targets --all-features -- -D warnings` at zero warnings without `#[allow(...)]`.
@@ -212,7 +215,7 @@ Crate boundaries are enforced by the compiler and architecture tests (`tests/arc
 
 ### Crate DAG & Visibility Rules
 
-- Maintain a strict acyclic dependency graph across crates and internal modules (`GF071`) enforced by `[[boundaries]]` (`GF072`).
+- Maintain a strict acyclic dependency graph across crates and internal modules (`GF071`) enforced by `[[boundaries]]` over both Rust `use` paths and member `Cargo.toml` `[dependencies]` (`GF072`).
 - Share dependency versions and strict `[workspace.lints]` at the workspace root `Cargo.toml`, and narrow internal helpers to `pub(crate)` or module-private visibility (`GF021`).
 
 ## Installed Agent Skills (`.agents/skills/`)

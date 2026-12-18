@@ -92,19 +92,30 @@ fn empty_staged_report(
     })
 }
 
+fn load_lfs_tracked_exts(root: &Path) -> BTreeSet<String> {
+    std::fs::read_to_string(root.join(".gitattributes"))
+        .map_or_default(|src| gf_parsers::langs::unity::parse_gitattributes_lfs(&src))
+}
+
 fn resolve_effective_config(
     base: &Config,
     context: &ProjectContext,
     sql_hint: Option<gf_core::SqlDialectKind>,
+    lfs_exts: &BTreeSet<String>,
 ) -> (Config, String) {
     let mut cfg = base.clone();
     cfg.project.archetype = ArchetypeSetting::Explicit(context.archetype);
     cfg.project.frameworks.clone_from(&context.frameworks);
     cfg.project.features.clone_from(&context.features);
-    let key = sql_hint.map_or_else(
+    let mut key = sql_hint.map_or_else(
         || cfg.canonical_string(),
         |hint| format!("{}|ws_sql={}", cfg.canonical_string(), hint.as_str()),
     );
+    if !lfs_exts.is_empty() {
+        let joined: Vec<&str> = lfs_exts.iter().map(String::as_str).collect();
+        key.push_str("|lfs=");
+        key.push_str(&joined.join(","));
+    }
     (cfg, key)
 }
 
@@ -113,8 +124,9 @@ pub fn execute_pipeline(env: &PipelineEnv<'_>) -> Result<CheckReport, EngineErro
     let all_files = discover_files(env.root, ScanScope::All, env.config)?;
     let context = detect_project_context(env.root, &all_files, env.config);
     let sql_dialect_hint = detect_workspace_sql_dialect(env.root, env.config.sql.dialect);
+    let lfs_tracked_exts = load_lfs_tracked_exts(env.root);
     let (effective_config, effective_cfg_key) =
-        resolve_effective_config(env.config, &context, sql_dialect_hint);
+        resolve_effective_config(env.config, &context, sql_dialect_hint, &lfs_tracked_exts);
     let staged_filter: Option<BTreeSet<RepoPath>> = (env.options.scope == ScanScope::StagedOnly)
         .then(|| discover_files(env.root, ScanScope::StagedOnly, &effective_config))
         .transpose()?
@@ -138,6 +150,7 @@ pub fn execute_pipeline(env: &PipelineEnv<'_>) -> Result<CheckReport, EngineErro
                 disk_cache: env.disk_cache,
                 bypass_read,
                 sql_dialect_hint,
+                lfs_tracked_exts: &lfs_tracked_exts,
             };
             load_or_analyze_file(env.root, path, &scan_ctx)
         })

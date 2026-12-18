@@ -1,6 +1,7 @@
 //! Incremental `v6` file-level analysis and stream-hashed binary asset loader.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -18,6 +19,7 @@ pub struct FileScanCtx<'a> {
     pub disk_cache: Option<&'a DiskCache>,
     pub bypass_read: bool,
     pub sql_dialect_hint: Option<SqlDialectKind>,
+    pub lfs_tracked_exts: &'a BTreeSet<String>,
 }
 
 /// Analyzed or `v6`-cached single-file outcome.
@@ -51,7 +53,10 @@ fn load_binary_asset_outcome(
             artifact,
         });
     }
-    let document = build_binary_asset_document(repo_path, byte_size)?;
+    let mut document = build_binary_asset_document(repo_path, byte_size)?;
+    if let Some(asset) = document.asset.as_mut() {
+        asset.lfs_tracked = ctx.lfs_tracked_exts.contains(&asset.extension);
+    }
     let local_diagnostics = evaluate_document(&document, ctx.config);
     let artifact = CachedFileArtifact {
         document,

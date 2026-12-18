@@ -4,7 +4,7 @@ use gf_core::tool_ingest::LangRuleFinding;
 use gf_core::unity_summary::{ShaderFileSummary, ShaderStereoState};
 use gf_core::unity_violations::ShaderViolation;
 
-use super::diag_util::push_lang_finding;
+use super::diag_builder::push_lang_finding;
 
 const BUILTIN_MULTI_COMPILE_PREFIXES: &[&str] = &[
     "multi_compile_fwdbase",

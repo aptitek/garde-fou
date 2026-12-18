@@ -12,6 +12,7 @@ extern crate std;
 
 mod academic_workspace_checks;
 mod asset_and_script_checks;
+mod atomic_rust_checks;
 mod boundary_checks;
 mod checks;
 mod clone_checks;
@@ -25,8 +26,11 @@ mod i18n_checks;
 mod i18n_entropy;
 mod import_resolver;
 mod kiss_yagni_checks;
+mod local_asset_checks;
+mod module_naming_checks;
 mod mutation_checks;
 mod panda_ratchet_checks;
+mod process_adapter_checks;
 mod rust_import_resolver;
 mod security_checks;
 mod sql_rls_plsql_checks;
@@ -59,6 +63,8 @@ use {
     format_workspace_checks::check_workspace_formats,
     i18n_checks::check_workspace_i18n,
     kiss_yagni_checks::{check_local_kiss_yagni_and_bypass, check_single_impl_contracts},
+    module_naming_checks::check_module_naming_hygiene,
+    process_adapter_checks::check_local_process_commands,
     security_checks::check_native_secrets,
     sql_workspace_checks::{check_local_sql_destructive_ddl, check_workspace_sql_migrations},
     tarjan::check_dependency_cycles,
@@ -84,6 +90,7 @@ fn check_local_srp_and_uast(doc: &UastDocument, config: &Config) -> Validation<(
     Validation::<(), Diagnostic>::collect_all([
         check_syntax_errors(doc),
         check_file_metrics(doc, config),
+        check_module_naming_hygiene(doc, config),
         check_callables(doc, config),
         check_types(doc, config),
         check_root_uast(doc, config),
@@ -100,6 +107,7 @@ fn check_local_domains_and_fortress(
         check_local_kiss_yagni_and_bypass(doc, config),
         check_local_test_assertions(doc, config),
         check_local_tool_and_lang_rules(doc, config),
+        check_local_process_commands(doc, config),
         check_local_notebook_rules(doc, config),
         check_local_sql_destructive_ddl(doc, config),
     ])

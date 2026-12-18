@@ -210,6 +210,9 @@ pub struct AssetDocument {
     pub extension: String,
     /// Security hazards detected when `extension == "svg"`.
     pub hazards: Vec<AssetHazard>,
+    /// `true` when this binary asset matches a `filter=lfs` rule in `.gitattributes` (`GF064`).
+    #[serde(default)]
+    pub lfs_tracked: bool,
 }
 
 /// Serializable `Cargo.toml` workspace dependency summary for `TOML-WORKSPACE-BYPASS` (`GF080`).
@@ -221,6 +224,9 @@ pub struct TomlManifestSummary {
     pub workspace_deps: BTreeSet<String>,
     /// `(dep_key, span)` entries in a member `Cargo.toml` lacking `workspace = true`.
     pub hardcoded_member_deps: Vec<(String, Span)>,
+    /// All production `[dependencies]` keys and spans for inter-crate `[[boundaries]]` (`GF072`).
+    #[serde(default)]
+    pub cargo_deps: Vec<(String, Span)>,
 }
 
 /// Relative cross-document Markdown link extracted for workspace `#anchor` verification (`GF063`).

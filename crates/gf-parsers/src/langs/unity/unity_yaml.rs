@@ -4,7 +4,7 @@ use gf_core::path::RepoPath;
 use gf_core::tool_ingest::LangRuleFinding;
 use gf_core::unity_violations::{UnityViolation, VrChatViolation};
 
-use super::diag_util::push_lang_finding;
+use super::diag_builder::push_lang_finding;
 
 fn check_missing_scripts(source: &str, out: &mut Vec<LangRuleFinding>) {
     let mut in_monobehaviour = false;

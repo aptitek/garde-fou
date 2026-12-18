@@ -40,11 +40,11 @@ impl AgentsConfig {
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
         format!(
-            "ag(sp={},rs={},ex={:?},dis={:?})",
+            "ag(sp={},rs={},ex=[{}],dis=[{}])",
             self.sync_policy.as_str(),
             self.remote_skills,
-            self.extra_skills,
-            self.disabled_skills
+            self.extra_skills.join(","),
+            self.disabled_skills.join(",")
         )
     }
 }

@@ -80,6 +80,7 @@ fn asset_doc(path: &str, ext: &str) -> Result<UastDocument, Box<dyn std::error::
         byte_size: 128,
         extension: String::from(ext),
         hazards: Vec::new(),
+        lfs_tracked: false,
     });
     Ok(doc)
 }

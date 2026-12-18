@@ -152,8 +152,7 @@ impl LimitOverride {
     pub fn canonical_fragment(&self) -> String {
         let mut rules = self.disabled_rules.clone();
         rules.sort();
-        format!(
-            "{:?}/{:?}/{:?}/{:?}/{:?}/{:?}/{:?}/{:?}/{:?}/[{}]",
+        let vals: [Option<u32>; 9] = [
             self.max_file_lines,
             self.max_function_lines,
             self.max_parameters,
@@ -163,8 +162,12 @@ impl LimitOverride {
             self.max_imports_per_file,
             self.max_methods_per_type,
             self.max_struct_bools,
-            rules.join(","),
-        )
+        ];
+        let parts: Vec<String> = vals
+            .iter()
+            .map(|v| v.map_or_else(|| String::from("-"), |n| format!("{n}")))
+            .collect();
+        format!("{}/[{}]", parts.join("/"), rules.join(","))
     }
 }
 

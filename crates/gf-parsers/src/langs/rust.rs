@@ -201,11 +201,20 @@ fn record_rust_ui_tr(node: Node<'_>, source: &str, doc: &mut UastDocument) {
     }
 }
 
+fn record_rust_use(node: Node<'_>, source: &str, in_cfg_test: bool, doc: &mut UastDocument) {
+    let imp = extract_use(node, source);
+    let is_test_storybook = (in_cfg_test || has_preceding_cfg_test_attr(node, source))
+        && imp.module_source.contains("storybook");
+    if !is_test_storybook {
+        doc.imports.push(imp);
+    }
+}
+
 fn record_rust_node(node: Node<'_>, source: &str, in_cfg_test: bool, doc: &mut UastDocument) {
     inspect_rust_guardrail_node(node, source, in_cfg_test, doc);
     match node.kind() {
         "call_expression" => record_rust_ui_tr(node, source, doc),
-        "use_declaration" => doc.imports.push(extract_use(node, source)),
+        "use_declaration" => record_rust_use(node, source, in_cfg_test, doc),
         "function_item" => {
             let callable = extract_fn(node, source);
             if !in_cfg_test {

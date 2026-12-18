@@ -2,7 +2,7 @@
 //! specification analyzers (`GF080` / `GF081` / `GF064`).
 
 pub mod assets_3d;
-mod diag_util;
+mod diag_builder;
 pub mod enrich;
 pub mod shaders_hlsl;
 pub mod unity_asmdef;

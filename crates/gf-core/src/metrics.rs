@@ -133,6 +133,8 @@ pub enum EffectSightingKind {
     StdUsage,
     /// Import or call to I/O primitives (`fs`, `net`, `process`, `env`, `GF078`).
     IoImportOrCall,
+    /// Runtime subprocess invocation (`std::process::Command` / `tokio::process::Command`, `GF078`/`GF080`).
+    ProcessCommand,
     /// Console output primitive (`println!`, `eprintln!`, `console.log`, `print`, `GF078`).
     ConsoleOutput,
     /// Silent error absorption (`let _ = fallible()`, `.unwrap_or_default()`, `GF011`).

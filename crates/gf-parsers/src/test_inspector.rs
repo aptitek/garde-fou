@@ -71,6 +71,7 @@ fn rust_test_attrs(fn_node: Node<'_>, source: &str) -> RustTestAttrFlags {
                 flags.is_test |= compact == "#[test]"
                     || compact.ends_with("::test]")
                     || compact.starts_with("#[test(")
+                    || compact.contains("::test(")
                     || compact.starts_with("#[rstest");
                 flags.should_panic |= compact.contains("should_panic");
                 prev = sib.prev_sibling();
@@ -228,6 +229,11 @@ pub fn try_extract_rust_test_fn(node: Node<'_>, source: &str) -> Option<TestCase
     };
     if let Some(body) = node.child_by_field_name("body") {
         inspect_rust_test_body(body, source, &mut stats);
+        if stats.strong_assertions > 0
+            && !crate::test_inspector_rust::rust_test_body_has_domain_call(body, source)
+        {
+            stats.has_tautology = true;
+        }
     }
     Some(stats.into_summary(
         field_name_string(node, "name", "<test>", source),

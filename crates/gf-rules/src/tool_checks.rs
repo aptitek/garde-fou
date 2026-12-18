@@ -6,10 +6,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use gf_core::{
-    ArchetypePolicy, CloudflareViolation, Config, Diagnostic, ExternalToolFinding, FrameworkId,
-    LangRuleViolation, Language, MernViolation, PytestCoverageIssue, Span, ToolConfigViolation,
-    TsconfigIssue, TsconfigStrictState, TsconfigSummary, UastDocument, Validation,
-    WebEdgeViolation, classify_path_for_archetype, glob_matches, is_known_strict_preset,
+    ArchetypePolicy, CloudflareViolation, CompiledLangViolation, Config, Diagnostic, DomainKind,
+    ExternalToolFinding, FrameworkId, LangRuleViolation, Language, MernViolation,
+    PytestCoverageIssue, Span, ToolConfigViolation, TsconfigIssue, TsconfigStrictState,
+    TsconfigSummary, UastDocument, Validation, WebEdgeViolation, classify_path_for_archetype,
+    glob_matches, is_known_strict_preset,
 };
 
 use crate::checks::{SourceLoc, rule_error};
@@ -76,6 +77,14 @@ fn is_lang_finding_active(
     config: &Config,
     is_cli_entry: bool,
 ) -> bool {
+    if matches!(
+        finding.violation,
+        LangRuleViolation::Compiled(CompiledLangViolation::Rust(_))
+    ) && classify_path_for_archetype(&doc.path, &config.domains, config.effective_archetype())
+        == DomainKind::Tests
+    {
+        return false;
+    }
     if finding.violation.is_entrypoint_exempt() && is_cli_entry {
         return false;
     }

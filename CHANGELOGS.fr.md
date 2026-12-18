@@ -6,6 +6,30 @@ Tous les changements notables apportés à **Garde-fou** (`garde`) sont document
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.7.0] - 2026-12-18
+
+### Ajouté
+
+- **Règles AST Rust anti-contournement (`GF080`, `RUST-TEXTUAL-NUMERIC-CAST`, `RUST-DEBUG-FORMAT-SERIALIZATION`)** :
+  - Blocage de `format!(...).parse::<Num>()` et `.to_string().parse::<Num>()` visant des types numériques primitifs.
+  - Blocage de `format!("{x:?}")` / `format!("{:?}", x)` en production hors `tracing::*`, `log::*`, `#[error(...)]`, `Err(...)` et tests.
+- **Durcissement AST de `GF076` (tests tautologiques)** :
+  - Rejet des `#[test]` / `#[tokio::test]` n'appelant aucune fonction/méthode/macro métier (`std::mem::size_of`, arithmétique sur constantes, écho de champs de struct littérale).
+- **Hygiène de nommage des modules (`GF001`)** :
+  - Blocage des modules fourre-tout (`*_aux.*`, `*_helper.*`, `*_helpers.*`, `*_util.*`, `*_utils.*`, `*_misc.*`, `*_tmp.*`, `*_temp.*`, `*_batch_[a-z0-9]*.*`) dans `Code`, avec exemption pour `tests/**` et `tests/common/mod.rs`.
+- **Fuite de couleurs brutes en Rust UI (`GF060`, `FORME-RUST-TOKEN-LEAK`)** :
+  - Blocage de `Color32::from_*`, `Color::Rgb`/`srgb`, `wgpu::Color` et `#RRGGBB` dans `Code` lorsque `ui` est actif, hors `*-tokens`, `*-theme` et `domains.forme_adapter_globs`.
+- **Atomic Design Rust, isolation Storybook & DAG `Cargo.toml` (`GF072`)** :
+  - Contrôle `atoms -> molecules -> organisms -> templates -> pages` en Rust, interdiction d'importer `storybook` en production ou de placer `pages*`/`templates*` dans `storybook/`, et évaluation de `[[boundaries]]` sur les `[dependencies]` `Cargo.toml`.
+- **Sous-processus runtime & `TOOLCHAIN-PNPM-ONLY` dans les Task Runners (`GF080`, `GF081`)** :
+  - Blocage de `Command::new("curl"|"wget")` (`RUST-FORBIDDEN-SUBPROCESS`) et confinement de `std::process::Command` / `tokio::process::Command` via `[architecture].process_allowed_globs` ou `io_allowed_crates` (`RUST-UNSCOPED-COMMAND`).
+  - Extension de `TOOLCHAIN-PNPM-ONLY` aux blocs `cmds:`/`run:` de `Taskfile.yml`, `Justfile`, `Makefile` et GitHub Actions.
+- **Verrouillage `#[mutants::skip]` & binaires hors Git LFS (`GF070`, `GF064`)** :
+  - Restriction de `#[mutants::skip]` aux adaptateurs I/O autorisés avec justification `// mutants-skip-reason:`.
+  - Application de `domains.max_asset_bytes` sur tous les médias binaires du dépôt (y compris `.agents/**` et `docs/**`) sauf suivi Git LFS dans `.gitattributes`.
+- **`garde sync` & `SKILL.md`** :
+  - Mise à jour des fragments `AGENTS.md` et de la skill `garde-fou/SKILL.md`.
+
 ## [0.6.2] - 2026-12-17
 
 ### Corrigé

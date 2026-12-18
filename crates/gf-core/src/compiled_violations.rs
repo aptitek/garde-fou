@@ -137,9 +137,11 @@ impl CSharpViolation {
     }
 }
 
-/// Closed sum type grouping Go, Kotlin, and C# Tier 1 AST violations (`GF080`).
+/// Closed sum type grouping Rust, Go, Kotlin, and C# Tier 1 AST violations (`GF080`).
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub enum CompiledLangViolation {
+    /// Rust native AST violation (`RUST-*`).
+    Rust(crate::rust_violations::RustViolation),
     /// Go native AST violation (`GO-*`).
     Go(GoViolation),
     /// Kotlin native AST violation (`KT-*`).
@@ -149,10 +151,11 @@ pub enum CompiledLangViolation {
 }
 
 impl CompiledLangViolation {
-    /// Canonical rule code (`GO-*`, `KT-*`, `CS-*`).
+    /// Canonical rule code (`RUST-*`, `GO-*`, `KT-*`, `CS-*`).
     #[must_use]
     pub const fn code(self) -> &'static str {
         match self {
+            Self::Rust(v) => v.code(),
             Self::Go(v) => v.code(),
             Self::Kotlin(v) => v.code(),
             Self::CSharp(v) => v.code(),
@@ -163,6 +166,7 @@ impl CompiledLangViolation {
     #[must_use]
     pub const fn remediation(self) -> &'static str {
         match self {
+            Self::Rust(v) => v.remediation(),
             Self::Go(v) => v.remediation(),
             Self::Kotlin(v) => v.remediation(),
             Self::CSharp(v) => v.remediation(),

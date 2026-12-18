@@ -199,3 +199,28 @@ pub fn merge_agents(raw: Option<AgentsSection>) -> Result<AgentsConfig, EngineEr
         disabled_skills: s.disabled_skills.unwrap_or(base.disabled_skills),
     })
 }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchitectureSection {
+    #[serde(rename = "no_std_crates", default)]
+    pub no_std: Vec<String>,
+    #[serde(rename = "io_allowed_crates", default)]
+    pub io_allowed: Vec<String>,
+    #[serde(rename = "console_allowed_crates", default)]
+    pub console_allowed: Vec<String>,
+    #[serde(rename = "process_allowed_globs", default)]
+    pub process_allowed: Vec<String>,
+}
+
+impl ArchitectureSection {
+    #[must_use]
+    pub fn into_config(self) -> gf_core::ArchitectureConfig {
+        gf_core::ArchitectureConfig {
+            no_std_crates: self.no_std.into_iter().collect(),
+            io_allowed_crates: self.io_allowed.into_iter().collect(),
+            console_allowed_crates: self.console_allowed.into_iter().collect(),
+            process_allowed_globs: self.process_allowed,
+        }
+    }
+}

@@ -2,12 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use gf_core::{ArchitectureConfig, ForbiddenRuleKind, ForbiddenRulesConfig, LimitOverride};
+use gf_core::{ForbiddenRuleKind, ForbiddenRulesConfig, LimitOverride};
 use serde::Deserialize;
 
 use crate::config_fortress::{
-    AgentsSection, BoundarySection, CleanCodeSection, CommitSection, CoverageSection,
-    IntegritySection, MutationSection, SqlSection, TddSection, ToolsSection,
+    AgentsSection, ArchitectureSection, BoundarySection, CleanCodeSection, CommitSection,
+    CoverageSection, IntegritySection, MutationSection, SqlSection, TddSection, ToolsSection,
 };
 use crate::types::EngineError;
 
@@ -130,6 +130,7 @@ pub struct DomainsSection {
     pub max_asset_bytes: Option<u64>,
     pub lfs_threshold_bytes: Option<u64>,
     pub legacy_css_sunset: Option<Vec<String>>,
+    pub forme_adapter_globs: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -208,28 +209,6 @@ struct PathsSection {
     ignore_paths: Vec<String>,
     #[serde(default)]
     entrypoints: Vec<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchitectureSection {
-    #[serde(rename = "no_std_crates", default)]
-    pub no_std: Vec<String>,
-    #[serde(rename = "io_allowed_crates", default)]
-    pub io_allowed: Vec<String>,
-    #[serde(rename = "console_allowed_crates", default)]
-    pub console_allowed: Vec<String>,
-}
-
-impl ArchitectureSection {
-    #[must_use]
-    pub fn into_config(self) -> ArchitectureConfig {
-        ArchitectureConfig {
-            no_std_crates: self.no_std.into_iter().collect(),
-            io_allowed_crates: self.io_allowed.into_iter().collect(),
-            console_allowed_crates: self.console_allowed.into_iter().collect(),
-        }
-    }
 }
 
 #[derive(Deserialize)]

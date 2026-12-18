@@ -155,12 +155,16 @@ fn check_entry_placeholders<'a>(
             continue;
         };
         if expected != vars {
+            let v_list: Vec<&str> = vars.iter().map(String::as_str).collect();
+            let e_list: Vec<&str> = expected.iter().map(String::as_str).collect();
             out.push(domain_diag(
                 "GF062",
                 format!(
-                    "[{}] key `{key}` in locale `{}` has placeholders `{vars:?}` vs `{expected:?}` in `{ref_loc}`",
+                    "[{}] key `{key}` in locale `{}` has placeholders `[{}]` vs `[{}]` in `{ref_loc}`",
                     v.code(),
-                    entry.texte.locale
+                    entry.texte.locale,
+                    v_list.join(", "),
+                    e_list.join(", ")
                 ),
                 v.remediation(),
                 SourceLoc::new(&entry.doc.path, Span::FIRST),

@@ -51,9 +51,13 @@ impl MutationConfig {
     /// Deterministic fragment included in `Config::canonical_string` for `BLAKE3` cache keys.
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
+        let min = self
+            .min_mutation_score
+            .map_or_else(|| String::from("none"), |n| format!("{n}"));
+        let p = self.report_path.as_deref().unwrap_or("none");
         format!(
-            "mut(min={:?},zs={:?},p={:?})",
-            self.min_mutation_score, self.zero_survivor_globs, self.report_path
+            "mut(min={min},zs=[{}],p={p})",
+            self.zero_survivor_globs.join(",")
         )
     }
 }

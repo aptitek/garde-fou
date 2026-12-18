@@ -44,6 +44,7 @@ fn cargo_workspace_bypass_ignores_non_workspace_and_empty_roots() -> Res {
             is_workspace_root: false,
             workspace_deps: BTreeSet::from([String::from("serde")]),
             hardcoded_member_deps: Vec::new(),
+            cargo_deps: Vec::new(),
         },
     )?;
     let member = make_toml_doc(
@@ -52,6 +53,7 @@ fn cargo_workspace_bypass_ignores_non_workspace_and_empty_roots() -> Res {
             is_workspace_root: false,
             workspace_deps: BTreeSet::new(),
             hardcoded_member_deps: vec![(String::from("serde"), Span::FIRST)],
+            cargo_deps: Vec::new(),
         },
     )?;
     assert_eq!(
@@ -64,6 +66,7 @@ fn cargo_workspace_bypass_ignores_non_workspace_and_empty_roots() -> Res {
             is_workspace_root: true,
             workspace_deps: BTreeSet::new(),
             hardcoded_member_deps: Vec::new(),
+            cargo_deps: Vec::new(),
         },
     )?;
     assert_eq!(
@@ -83,6 +86,7 @@ fn cargo_workspace_bypass_flags_member_and_skips_root_and_non_cargo() -> Res {
             is_workspace_root: true,
             workspace_deps: BTreeSet::from([String::from("serde")]),
             hardcoded_member_deps: vec![(String::from("serde"), Span::FIRST)],
+            cargo_deps: Vec::new(),
         },
     )?;
     let non_cargo = make_toml_doc(
@@ -91,6 +95,7 @@ fn cargo_workspace_bypass_flags_member_and_skips_root_and_non_cargo() -> Res {
             is_workspace_root: false,
             workspace_deps: BTreeSet::new(),
             hardcoded_member_deps: vec![(String::from("serde"), Span::FIRST)],
+            cargo_deps: Vec::new(),
         },
     )?;
     let member = make_toml_doc(
@@ -99,6 +104,7 @@ fn cargo_workspace_bypass_flags_member_and_skips_root_and_non_cargo() -> Res {
             is_workspace_root: false,
             workspace_deps: BTreeSet::new(),
             hardcoded_member_deps: vec![(String::from("serde"), Span::FIRST)],
+            cargo_deps: Vec::new(),
         },
     )?;
     let diags = evaluate_workspace_sorted(&[ws_root, non_cargo, member], &ctx, &cfg);

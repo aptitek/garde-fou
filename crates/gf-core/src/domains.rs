@@ -20,7 +20,7 @@ const TEST_GLOBS: &[&str] = &[
 
 const ASSET_EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "webp", "avif", "ico", "svg", "woff", "woff2", "ttf", "otf",
-    "mp3", "mp4", "webm", "pdf",
+    "mp3", "mp4", "webm", "wav", "pdf", "glb", "vrm", "onnx",
 ];
 
 /// Architectural domain assigned to a repository file.
@@ -85,6 +85,9 @@ pub struct DomainLayoutConfig {
     /// Monotonically decreasing list of legacy CSS files tolerated during Panda CSS migration (`GF061`).
     #[serde(default)]
     pub legacy_css_sunset: Vec<String>,
+    /// Rust UI projection/theme adapter globs explicitly allowed to construct raw colors (`GF060`).
+    #[serde(default)]
+    pub forme_adapter_globs: Vec<String>,
 }
 
 fn owned_strs(items: &[&str]) -> Vec<String> {
@@ -96,15 +99,10 @@ impl DomainLayoutConfig {
     #[must_use]
     pub fn strict_defaults() -> Self {
         Self {
+            #[rustfmt::skip]
             code_globs: owned_strs(&[
-                "src/**",
-                "crates/**",
-                "app/**",
-                "lib/**",
-                "packages/**",
-                "internal/**",
-                "pkg/**",
-                "cmd/**",
+                "src/**", "crates/**", "app/**", "lib/**",
+                "packages/**", "internal/**", "pkg/**", "cmd/**",
             ]),
             scripts_globs: owned_strs(&["scripts/**", "tools/**"]),
             forme_globs: owned_strs(&[
@@ -132,6 +130,7 @@ impl DomainLayoutConfig {
             asset_globs: owned_strs(&["assets/**", "public/**", "static/**", "src/assets/**"]),
             max_asset_bytes: DEFAULT_MAX_ASSET_BYTES,
             legacy_css_sunset: Vec::new(),
+            forme_adapter_globs: Vec::new(),
         }
     }
 
@@ -139,7 +138,7 @@ impl DomainLayoutConfig {
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
         format!(
-            "dc={}|ds={}|df={}|dft={}|dt={}|dco={}|da={}|mab={}|lcs={}",
+            "dc={}|ds={}|df={}|dft={}|dt={}|dco={}|da={}|mab={}|lcs={}|fa={}",
             self.code_globs.join(","),
             self.scripts_globs.join(","),
             self.forme_globs.join(","),
@@ -149,6 +148,7 @@ impl DomainLayoutConfig {
             self.asset_globs.join(","),
             self.max_asset_bytes,
             self.legacy_css_sunset.join(","),
+            self.forme_adapter_globs.join(","),
         )
     }
 }

@@ -35,6 +35,7 @@ fn workspace_assets_resolve_relative_and_public_links_and_detect_orphans() -> Re
             byte_size: 128,
             extension: "png".into(),
             hazards: Vec::new(),
+            lfs_tracked: false,
         });
         Ok(d)
     };

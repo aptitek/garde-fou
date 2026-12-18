@@ -57,10 +57,11 @@ impl CommitConfig {
     #[must_use]
     #[rustfmt::skip]
     pub fn canonical_fragment(&self) -> String {
+        let t: alloc::vec::Vec<&str> = self.allowed_types.iter().map(String::as_str).collect();
+        let s: alloc::vec::Vec<&str> = self.allowed_scopes.iter().map(String::as_str).collect();
         format!(
-            "cm(t={:?},s={:?},h={},rs={},ms={})",
-            self.allowed_types, self.allowed_scopes, self.max_header_len,
-            self.require_scope, self.min_subject_length,
+            "cm(t=[{}],s=[{}],h={},rs={},ms={})",
+            t.join(","), s.join(","), self.max_header_len, self.require_scope, self.min_subject_length
         )
     }
 }

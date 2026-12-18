@@ -10,12 +10,13 @@ use gf_core::{
 };
 
 use crate::config_fortress::{
-    SqlSection, merge_agents, merge_boundaries, merge_clean_code, merge_commit, merge_integrity,
-    merge_tdd, merge_tools, parse_coverage_section, parse_mutation_section,
+    ArchitectureSection, SqlSection, merge_agents, merge_boundaries, merge_clean_code,
+    merge_commit, merge_integrity, merge_tdd, merge_tools, parse_coverage_section,
+    parse_mutation_section,
 };
 use crate::config_schema::{
-    ArchitectureSection, DomainsSection, LimitsSection, NotebookSection, PathsAndCache,
-    ProjectSection, RawManifest, RulesSection, ScannersSection, default_cache_dir,
+    DomainsSection, LimitsSection, NotebookSection, PathsAndCache, ProjectSection, RawManifest,
+    RulesSection, ScannersSection, default_cache_dir,
 };
 use crate::types::{DEFAULT_CONFIG_FILENAME, EngineError};
 
@@ -171,6 +172,7 @@ fn merge_domains(raw: Option<DomainsSection>) -> DomainLayoutConfig {
             .or(d.lfs_threshold_bytes)
             .unwrap_or(base.max_asset_bytes),
         legacy_css_sunset: d.legacy_css_sunset.unwrap_or(base.legacy_css_sunset),
+        forme_adapter_globs: d.forme_adapter_globs.unwrap_or(base.forme_adapter_globs),
     }
 }
 

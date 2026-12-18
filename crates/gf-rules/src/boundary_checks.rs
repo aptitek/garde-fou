@@ -9,6 +9,7 @@ use gf_core::{
     Validation, default_atomic_design_boundaries, glob_matches,
 };
 
+use crate::atomic_rust_checks::{check_cargo_manifest_boundaries, check_rust_atomic_and_storybook};
 use crate::checks::{SourceLoc, rule_error};
 use crate::import_resolver::{WorkspaceImportResolver, normalize_join};
 
@@ -73,7 +74,10 @@ fn violates_boundary(rule: &BoundaryRule, targets: &[String]) -> Option<String> 
             .iter()
             .any(|allow_pat| targets.iter().any(|t| pattern_matches_target(allow_pat, t)));
         if !allowed {
-            return Some(format!("not permitted by allow-list {:?}", rule.allow));
+            return Some(format!(
+                "not permitted by allow-list [{}]",
+                rule.allow.join(", ")
+            ));
         }
     }
     None
@@ -113,10 +117,6 @@ pub fn check_architecture_boundaries(
     if ctx.features.contains(&FeatureId::Ui) {
         active_rules.extend(default_atomic_design_boundaries());
     }
-    if active_rules.is_empty() {
-        return Validation::Valid(());
-    }
-
     let index = BoundaryIndex {
         docs,
         resolver: WorkspaceImportResolver::new(docs),
@@ -130,7 +130,14 @@ pub fn check_architecture_boundaries(
             .collect();
         if !matching_rules.is_empty() {
             check_doc_boundaries(doc, &matching_rules, &index, &mut diags);
+            check_cargo_manifest_boundaries(doc, &matching_rules, violates_boundary, &mut diags);
         }
     }
+    diags.extend(check_rust_atomic_and_storybook(
+        docs,
+        ctx,
+        config,
+        &|doc, imp| candidate_target_strings(doc, imp, &index),
+    ));
     Validation::<(), Diagnostic>::from_errors(diags)
 }

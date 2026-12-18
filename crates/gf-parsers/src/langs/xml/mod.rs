@@ -69,6 +69,7 @@ pub fn extract_svg_roxml(path: &RepoPath, source: &str) -> Result<UastDocument, 
         byte_size: u64::try_from(source.len()).unwrap_or(u64::MAX),
         extension: String::from("svg"),
         hazards,
+        lfs_tracked: false,
     });
     Ok(doc)
 }

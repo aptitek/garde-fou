@@ -14,36 +14,72 @@ fn push_tc(out: &mut Vec<ToolConfigFinding>, v: ToolchainViolation, span: Span, 
     push_cfg_violation(out, ToolConfigViolation::Toolchain(v), span, msg);
 }
 
+fn is_env_or_wrapper_token(tok: &str) -> bool {
+    if matches!(
+        tok,
+        "env" | "sudo" | "time" | "exec" | "do" | "then" | "else"
+    ) {
+        return true;
+    }
+    !tok.starts_with('-')
+        && tok.split_once('=').is_some_and(|(k, _)| {
+            !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        })
+}
+
 fn strip_cmd_prefix(seg: &str) -> &str {
     let mut s = seg.trim_start();
-    for p in ["RUN ", "- ", "run:", "cmd:", "command:"] {
+    for p in ["RUN ", "- ", "run:", "cmd:", "command:", "cmds:"] {
         if let Some(rest) = s.strip_prefix(p) {
             s = rest.trim_start();
         }
     }
+    s = s.trim_start_matches(['@', '+', '-', '"', '\'']);
+    while let Some((tok, rest)) = s.split_once(char::is_whitespace) {
+        if !is_env_or_wrapper_token(tok) {
+            break;
+        }
+        s = rest.trim_start();
+    }
     s.trim_start_matches(['"', '\''])
 }
 
-fn legacy_pnpm_cmd_on_line(line: &str) -> bool {
-    for seg in line.split(['&', ';', '|']) {
-        let s = strip_cmd_prefix(seg);
-        if [
-            "npm install",
-            "npm ci",
-            "npm run",
-            "npm exec",
-            "npx ",
-            "yarn install",
-            "yarn add",
-            "yarn run",
-        ]
-        .iter()
-        .any(|p| s.starts_with(p))
-        {
-            return true;
-        }
+fn is_yaml_metadata_line(trimmed: &str) -> bool {
+    [
+        "desc:",
+        "description:",
+        "summary:",
+        "name:",
+        "uses:",
+        "label:",
+    ]
+    .iter()
+    .any(|p| trimmed.starts_with(p))
+}
+
+fn seg_invokes_legacy_js_pm(seg: &str) -> bool {
+    let s = strip_cmd_prefix(seg);
+    let first = s
+        .split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')'))
+        .next()
+        .unwrap_or("");
+    if matches!(first, "npm" | "npx" | "yarn") {
+        return true;
+    }
+    if let Some((_, quoted)) = s.split_once("-c ") {
+        let inner = quoted.trim_start().trim_start_matches(['"', '\'']);
+        return inner.split(['&', ';', '|']).any(seg_invokes_legacy_js_pm);
     }
     false
+}
+
+fn legacy_pnpm_cmd_on_line(line: &str) -> bool {
+    if is_yaml_metadata_line(line) {
+        return false;
+    }
+    line.split(['&', ';', '|', '`'])
+        .flat_map(|chunk| chunk.split("$("))
+        .any(seg_invokes_legacy_js_pm)
 }
 
 fn legacy_uv_cmd_on_line(line: &str) -> bool {
@@ -110,20 +146,35 @@ pub fn extract_gradle_hardcoded_deps(source: &str) -> Vec<(Span, String)> {
     out
 }
 
+fn is_task_runner_file(path: &gf_core::RepoPath) -> bool {
+    let base = path.file_name();
+    let lower = base.to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "taskfile.yml"
+            | "taskfile.yaml"
+            | "lefthook.yml"
+            | "lefthook.yaml"
+            | "justfile"
+            | "makefile"
+            | "gnumakefile"
+    ) || path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("mk"))
+}
+
 /// Runs [`audit_legacy_cli_commands`] when `path`/`lang` is a command-bearing file
-/// (`Dockerfile`, `Taskfile.yml`, `lefthook.yml`, GitHub Actions workflows, shell/PS1, notebooks).
+/// (`Dockerfile`, `Taskfile.yml`, `Justfile`, `Makefile`, `lefthook.yml`, GitHub Actions, shell/PS1, notebooks).
 pub fn maybe_audit_legacy_cli_commands(
     lang: gf_core::Language,
     path: &gf_core::RepoPath,
     source: &str,
     doc: &mut gf_core::UastDocument,
 ) {
-    let is_yaml_cmd = lang == gf_core::Language::Yaml
-        && (matches!(
-            path.file_name(),
-            "Taskfile.yml" | "Taskfile.yaml" | "lefthook.yml" | "lefthook.yaml"
-        ) || path.as_str().starts_with(".github/workflows/"));
-    if is_yaml_cmd
+    let is_workflow =
+        lang == gf_core::Language::Yaml && path.as_str().starts_with(".github/workflows/");
+    if is_task_runner_file(path)
+        || is_workflow
         || matches!(
             lang,
             gf_core::Language::Dockerfile

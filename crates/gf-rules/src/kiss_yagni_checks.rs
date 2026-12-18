@@ -12,6 +12,7 @@ use gf_core::{
 };
 
 use crate::checks::{SourceLoc, rule_error};
+use crate::process_adapter_checks::is_authorized_io_adapter;
 use crate::workspace_checks::is_entrypoint_file;
 
 struct MeasuredSpec<'a> {
@@ -160,6 +161,11 @@ pub fn check_local_kiss_yagni_and_bypass(
     let mut diags = Vec::new();
 
     for bypass in &doc.bypass_findings {
+        if bypass.directive == "#[mutants::skip] (justified)"
+            && is_authorized_io_adapter(&doc.path, config)
+        {
+            continue;
+        }
         diags.push(rule_error(
             "GF070",
             format!(

@@ -135,6 +135,7 @@ fn local_asset_enforces_domain_byte_limits_and_svg_hazards() -> Res {
         byte_size: 2048,
         extension: "png".into(),
         hazards: Vec::new(),
+        lfs_tracked: false,
     });
     assert_eq!(evaluate_document(&exact_asset, &cfg), Vec::new());
 
@@ -147,6 +148,7 @@ fn local_asset_enforces_domain_byte_limits_and_svg_hazards() -> Res {
             detail: "<script>".into(),
             span: Span::FIRST,
         }],
+        lfs_tracked: false,
     });
     let ad = evaluate_document(&bad_asset, &cfg);
     assert_eq!(ad.len(), 3);

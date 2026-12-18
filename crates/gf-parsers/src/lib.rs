@@ -15,6 +15,7 @@ pub mod langs;
 mod secrets;
 mod test_inspector;
 mod test_inspector_py;
+mod test_inspector_rust;
 mod test_inspector_script;
 pub mod tool_output;
 pub mod tool_output_compiled;
@@ -80,6 +81,7 @@ pub fn build_binary_asset_document(
         byte_size,
         extension,
         hazards: Vec::new(),
+        lfs_tracked: false,
     });
     if let Some(backup) = langs::unity::check_3d_backup_path(path) {
         doc.lang_rule_findings.push(backup);

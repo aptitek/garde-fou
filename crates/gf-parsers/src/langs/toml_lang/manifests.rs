@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use gf_core::{LangRuleFinding, RepoPath, Span, TomlManifestSummary, TomlViolation};
 use toml_edit::{ImDocument, Item, Table, TableLike, Value};
 
-use super::span_util::span_from_byte_offset;
+use super::span_locator::span_from_byte_offset;
 
 const CARGO_DEP_TABLES: &[&str] = &["dependencies", "dev-dependencies", "build-dependencies"];
 
@@ -80,12 +80,15 @@ impl CargoAuditCtx<'_> {
         }
     }
 
-    fn audit_dep_table(&mut self, tbl: &dyn TableLike) {
+    fn audit_dep_table(&mut self, tbl: &dyn TableLike, record_prod_dep: bool) {
         for (dep_k, dep_v) in tbl.iter() {
             let key_sp = tbl.key(dep_k).and_then(toml_edit::Key::span).map_or_else(
                 || item_span(self.source, dep_v, Span::FIRST),
                 |r| span_from_byte_offset(self.source, r.start),
             );
+            if record_prod_dep {
+                self.summary.cargo_deps.push((String::from(dep_k), key_sp));
+            }
             self.check_dep_entry(dep_k, dep_v, key_sp);
         }
     }
@@ -93,7 +96,7 @@ impl CargoAuditCtx<'_> {
     fn audit_all_dep_sections(&mut self, container: &dyn TableLike) {
         for sec in CARGO_DEP_TABLES {
             if let Some(tbl) = container.get(sec).and_then(Item::as_table_like) {
-                self.audit_dep_table(tbl);
+                self.audit_dep_table(tbl, *sec == "dependencies");
             }
         }
     }
@@ -120,7 +123,7 @@ fn check_cargo_manifest(
                 summary: &mut summary,
                 out,
             }
-            .audit_dep_table(ws_deps);
+            .audit_dep_table(ws_deps, false);
         }
     }
     let mut ctx = CargoAuditCtx {

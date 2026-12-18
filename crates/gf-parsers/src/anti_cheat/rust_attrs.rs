@@ -125,13 +125,32 @@ fn has_mutants_skip_token(raw: &str) -> bool {
     unquoted.contains("mutants::skip")
 }
 
+fn has_mutants_skip_justification(node: Node<'_>, source: &str) -> bool {
+    let line_idx = node.start_position().row;
+    let check_line = |line: &str| {
+        line.split_once("mutants-skip-reason:")
+            .is_some_and(|(_, reason)| reason.chars().filter(|c| c.is_alphabetic()).count() >= 12)
+    };
+    let same_line = source.lines().nth(line_idx).is_some_and(check_line);
+    let prev_line = line_idx
+        .checked_sub(1)
+        .and_then(|idx| source.lines().nth(idx))
+        .is_some_and(check_line);
+    same_line || prev_line
+}
+
 /// Inspects a Rust `#[...]` or `#![...]` attribute node, including nested `cfg_attr(...)` directives.
 pub(super) fn inspect_rust_attribute(node: Node<'_>, source: &str, doc: &mut UastDocument) {
     let raw = node_text(node, source).trim();
     let span = node_span(node);
     if has_mutants_skip_token(raw) {
+        let directive = if has_mutants_skip_justification(node, source) {
+            "#[mutants::skip] (justified)"
+        } else {
+            "#[mutants::skip]"
+        };
         doc.bypass_findings.push(BypassFinding {
-            directive: String::from("#[mutants::skip]"),
+            directive: String::from(directive),
             span,
         });
     }

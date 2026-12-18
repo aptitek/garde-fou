@@ -6,6 +6,30 @@ All notable changes to **Garde-fou** (`garde`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-18
+
+### Added
+
+- **Rust AST Anti-Evasion Rules (`GF080`, `RUST-TEXTUAL-NUMERIC-CAST`, `RUST-DEBUG-FORMAT-SERIALIZATION`)**:
+  - Blocked `format!(...).parse::<Num>()` and `.to_string().parse::<Num>()` textual numeric casts across all Rust primitive numeric types.
+  - Blocked production `format!("{x:?}")` / `format!("{:?}", x)` debug serialization outside `tracing::*`, `log::*`, `#[error(...)]`, `Err(...)`, and tests.
+- **Hardened `GF076` Rust Tautology Detection**:
+  - Rejected `#[test]` / `#[tokio::test]` functions that invoke no non-trivial domain function, method, or macro (catching `std::mem::size_of`, constant arithmetic, and struct-literal field-echo tests).
+- **Module Naming Hygiene (`GF001`)**:
+  - Blocked non-semantic catch-all module names (`*_aux.*`, `*_helper.*`, `*_helpers.*`, `*_util.*`, `*_utils.*`, `*_misc.*`, `*_tmp.*`, `*_temp.*`, `*_batch_[a-z0-9]*.*`) in `Code`, exempting `tests/**` and `tests/common/mod.rs`.
+- **Rust UI Design-Token Leak Detection (`GF060`, `FORME-RUST-TOKEN-LEAK`)**:
+  - Blocked raw `Color32::from_*`, `Color::Rgb`/`srgb`, `wgpu::Color`, and UI `#RRGGBB` literals in Rust `Code` when `ui` is active, outside `*-tokens`, `*-theme`, and configured `domains.forme_adapter_globs`.
+- **Rust Atomic Design, Storybook Isolation & Cargo DAG Boundaries (`GF072`)**:
+  - Enforced `atoms -> molecules -> organisms -> templates -> pages` on flat Rust modules, blocked production imports of `storybook` and `pages*`/`templates*` inside `storybook/`, and evaluated `[[boundaries]]` against member `Cargo.toml` `[dependencies]`.
+- **Runtime Subprocess & Task Runner `TOOLCHAIN-PNPM-ONLY` Hardening (`GF080`, `GF081`)**:
+  - Blocked `Command::new("curl"|"wget")` (`RUST-FORBIDDEN-SUBPROCESS`) and scoped `std::process::Command` / `tokio::process::Command` to `[architecture].process_allowed_globs` or `io_allowed_crates` (`RUST-UNSCOPED-COMMAND`).
+  - Extended `TOOLCHAIN-PNPM-ONLY` scanning to `Taskfile.yml`, `Justfile`, `Makefile`, and GitHub Actions `run:`/`cmds:` blocks.
+- **Mutation Bypass & Repo-Wide Binary Asset LFS Guard (`GF070`, `GF064`)**:
+  - Restricted `#[mutants::skip]` to authorized I/O adapters with `// mutants-skip-reason:` justification (`GF070`).
+  - Enforced `domains.max_asset_bytes` on all binary media assets across the entire repository (including `.agents/**` and `docs/**`) unless tracked by Git LFS in `.gitattributes`.
+- **`garde sync` & `SKILL.md`**:
+  - Updated `lang-rust.md`, `core.md`, `domains.md`, `feat-ui.md`, `fw-cargo-workspace.md`, and `skill-garde-fou.md` with all new guardrails.
+
 ## [0.6.2] - 2026-12-17
 
 ### Fixed

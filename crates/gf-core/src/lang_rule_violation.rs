@@ -191,6 +191,7 @@ impl_from_nested!(
 );
 impl_from_nested!(
     Compiled, crate::compiled_violations::CompiledLangViolation;
+    crate::rust_violations::RustViolation => Rust,
     crate::compiled_violations::GoViolation => Go,
     crate::compiled_violations::KotlinViolation => Kotlin,
     crate::compiled_violations::CSharpViolation => CSharp,

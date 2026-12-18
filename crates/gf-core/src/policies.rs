@@ -209,9 +209,13 @@ impl CoverageConfig {
     /// Deterministic fragment for `BLAKE3` cache keys.
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
+        let fmt_u32 = |v: Option<u32>| v.map_or_else(|| String::from("none"), |n| format!("{n}"));
+        let p = self.lcov_path.as_deref().unwrap_or("none");
         format!(
-            "cov(l={:?},b={:?},cr={:?},p={:?})",
-            self.min_line_coverage, self.min_branch_coverage, self.max_crap_score, self.lcov_path
+            "cov(l={},b={},cr={},p={p})",
+            fmt_u32(self.min_line_coverage),
+            fmt_u32(self.min_branch_coverage),
+            fmt_u32(self.max_crap_score),
         )
     }
 }

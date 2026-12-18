@@ -193,7 +193,7 @@ fn config_canonical_string_is_strictly_injective_across_every_field() {
 #[test]
 fn atomic_boundaries_and_clean_code_tdd_rules_accessors_are_exact() {
     let atomic = default_atomic_design_boundaries();
-    assert_eq!(atomic.len(), 3);
+    assert_eq!(atomic.len(), 4);
     assert_eq!(
         (atomic[0].from.as_str(), atomic[0].deny.len()),
         ("**/atoms/**", 8)
@@ -207,6 +207,8 @@ fn atomic_boundaries_and_clean_code_tdd_rules_accessors_are_exact() {
         atomic[2].deny,
         vec!["**/templates/**", "**/pages/**", "**/routes/**"]
     );
+    assert_eq!(atomic[3].from, "**/templates/**");
+    assert_eq!(atomic[3].deny, vec!["**/pages/**", "**/routes/**"]);
     assert!(
         atomic
             .iter()

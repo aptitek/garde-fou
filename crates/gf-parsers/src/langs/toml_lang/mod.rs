@@ -1,7 +1,7 @@
 //! Specification-grade `toml_edit` TOML 1.0/1.1 extractor (`GF000` & `GF080`).
 
 mod manifests;
-mod span_util;
+mod span_locator;
 
 use std::collections::BTreeSet;
 
@@ -13,8 +13,8 @@ use toml_edit::{ArrayOfTables, ImDocument, Item, Table, Value};
 use crate::cst::line_metrics;
 use crate::types::{LanguageExtractor, ParseError};
 use manifests::check_toml_manifests;
-use span_util::col_from_byte_offset;
-pub use span_util::span_from_byte_offset;
+use span_locator::col_from_byte_offset;
+pub use span_locator::span_from_byte_offset;
 
 const MAX_INLINE_TABLE_KEYS: usize = 4;
 

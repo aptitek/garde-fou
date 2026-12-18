@@ -3,7 +3,9 @@
 use gf_core::{EffectSightingKind, ForbiddenRuleKind, Span, UastDocument, UastKind, UastNode};
 use tree_sitter::Node;
 
+use super::rust_casts_debug::inspect_rust_casts_and_debug;
 use super::rust_effects::{inspect_rust_effect_node, push_effect};
+use super::rust_ui_process::inspect_rust_ui_and_process;
 use super::sql::embedded_sql::inspect_rust_embedded_sql_node;
 use crate::cst::{field_name_string, node_span, node_text};
 
@@ -168,6 +170,8 @@ pub fn inspect_rust_guardrail_node(
 ) {
     inspect_unsafe_construct(node, source, doc);
     inspect_rust_effect_node(node, source, in_cfg_test, doc);
+    inspect_rust_casts_and_debug(node, source, in_cfg_test, doc);
+    inspect_rust_ui_and_process(node, source, in_cfg_test, doc);
     if !in_cfg_test {
         inspect_rust_embedded_sql_node(node, source, &mut doc.lang_rule_findings);
     }

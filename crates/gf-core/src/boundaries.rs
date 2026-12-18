@@ -76,8 +76,11 @@ impl BoundaryRule {
     #[must_use]
     pub fn canonical_fragment(&self) -> String {
         format!(
-            "({}=>+{:?}-{:?}:{})",
-            self.from, self.allow, self.deny, self.reason
+            "({}=>+[{}]-[{}]:{})",
+            self.from,
+            self.allow.join(","),
+            self.deny.join(","),
+            self.reason
         )
     }
 }
@@ -86,14 +89,22 @@ fn s_vec(items: &[&str]) -> Vec<String> {
     items.iter().map(|&s| String::from(s)).collect()
 }
 
+fn atomic_layer_rule(from: &str, deny: &[&str], reason: &str) -> BoundaryRule {
+    BoundaryRule {
+        from: String::from(from),
+        allow: Vec::new(),
+        deny: s_vec(deny),
+        reason: String::from(reason),
+    }
+}
+
 /// Built-in Atomic Design import hierarchy activated when `FeatureId::Ui` is active (`GF072`).
 #[must_use]
 pub fn default_atomic_design_boundaries() -> Vec<BoundaryRule> {
     vec![
-        BoundaryRule {
-            from: String::from("**/atoms/**"),
-            allow: Vec::new(),
-            deny: s_vec(&[
+        atomic_layer_rule(
+            "**/atoms/**",
+            &[
                 "**/molecules/**",
                 "**/organisms/**",
                 "**/templates/**",
@@ -102,34 +113,31 @@ pub fn default_atomic_design_boundaries() -> Vec<BoundaryRule> {
                 "**/api/**",
                 "**/services/**",
                 "**/store/**",
-            ]),
-            reason: String::from(
-                "Atomic Design: `atoms` must remain stateless leaf UI primitives without importing `molecules`, `organisms`, `templates`, `pages`, or `api`/`services`/`store`.",
-            ),
-        },
-        BoundaryRule {
-            from: String::from("**/molecules/**"),
-            allow: Vec::new(),
-            deny: s_vec(&[
+            ],
+            "Atomic Design: `atoms` must remain stateless leaf UI primitives without importing `molecules`, `organisms`, `templates`, `pages`, or `api`/`services`/`store`.",
+        ),
+        atomic_layer_rule(
+            "**/molecules/**",
+            &[
                 "**/organisms/**",
                 "**/templates/**",
                 "**/pages/**",
                 "**/routes/**",
                 "**/api/**",
                 "**/services/**",
-            ]),
-            reason: String::from(
-                "Atomic Design: `molecules` compose `atoms` only and must not import `organisms`, `templates`, `pages`, or `api`/`services`.",
-            ),
-        },
-        BoundaryRule {
-            from: String::from("**/organisms/**"),
-            allow: Vec::new(),
-            deny: s_vec(&["**/templates/**", "**/pages/**", "**/routes/**"]),
-            reason: String::from(
-                "Atomic Design: `organisms` must not depend upward on `templates`, `pages`, or `routes`.",
-            ),
-        },
+            ],
+            "Atomic Design: `molecules` compose `atoms` only and must not import `organisms`, `templates`, `pages`, or `api`/`services`.",
+        ),
+        atomic_layer_rule(
+            "**/organisms/**",
+            &["**/templates/**", "**/pages/**", "**/routes/**"],
+            "Atomic Design: `organisms` must not depend upward on `templates`, `pages`, or `routes`.",
+        ),
+        atomic_layer_rule(
+            "**/templates/**",
+            &["**/pages/**", "**/routes/**"],
+            "Atomic Design: `templates` must not depend upward on `pages` or `routes`.",
+        ),
     ]
 }
 
@@ -143,6 +151,9 @@ pub struct ArchitectureConfig {
     pub io_allowed_crates: BTreeSet<String>,
     /// Crates permitted to write to `stdout`/`stderr` (`println!`, `eprintln!`, `console.log`, `print`).
     pub console_allowed_crates: BTreeSet<String>,
+    /// Explicit adapter file globs permitted to spawn runtime subprocesses (`std::process::Command`).
+    #[serde(default)]
+    pub process_allowed_globs: Vec<String>,
 }
 
 impl ArchitectureConfig {
@@ -153,6 +164,7 @@ impl ArchitectureConfig {
             no_std_crates: BTreeSet::new(),
             io_allowed_crates: BTreeSet::new(),
             console_allowed_crates: BTreeSet::new(),
+            process_allowed_globs: Vec::new(),
         }
     }
 
@@ -167,10 +179,11 @@ impl ArchitectureConfig {
             .map(String::as_str)
             .collect();
         format!(
-            "arch(ns={},io={},con={})",
+            "arch(ns={},io={},con={},proc={})",
             ns.join(","),
             io.join(","),
-            con.join(",")
+            con.join(","),
+            self.process_allowed_globs.join(",")
         )
     }
 }

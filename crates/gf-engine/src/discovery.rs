@@ -44,7 +44,6 @@ fn should_descend(entry_path: &Path, root: &Path) -> bool {
                 | ".mypy_cache"
                 | ".ruff_cache"
                 | ".pytest_cache"
-                | ".agents"
                 | "mutants.out"
                 | ".stryker-tmp"
                 | ".wrangler"
@@ -125,14 +124,26 @@ fn is_generated_dart_file(repo_path: &RepoPath) -> bool {
         || name.starts_with("app_localizations")
 }
 
+fn is_task_runner_target(repo_path: &RepoPath) -> bool {
+    let lower = repo_path.file_name().to_ascii_lowercase();
+    matches!(lower.as_str(), "justfile" | "makefile" | "gnumakefile")
+        || repo_path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("mk"))
+}
+
 fn is_discovered_target(root: &Path, repo_path: &RepoPath, config: &Config) -> bool {
     if is_generated_dart_file(repo_path) {
         return false;
     }
     let lang = detect_language(repo_path);
+    if repo_path.as_str().starts_with(".agents/") {
+        return lang == Language::BinaryAsset;
+    }
     if lang.is_always_discovered()
         || is_audited_tool_config_file(repo_path)
         || is_unity_or_3d_extra_file(repo_path)
+        || is_task_runner_target(repo_path)
         || (matches!(lang, Language::Json | Language::Toml)
             && classify_path(repo_path, &config.domains) == DomainKind::Texte)
     {
@@ -140,6 +151,20 @@ fn is_discovered_target(root: &Path, repo_path: &RepoPath, config: &Config) -> b
     }
     repo_path.extension().is_none()
         && peek_extensionless_shebang(&root.join(repo_path.as_str())).is_some()
+}
+
+fn should_include_discovered(
+    root: &Path,
+    repo_path: &RepoPath,
+    config: &Config,
+    ignore_set: &GlobSet,
+) -> bool {
+    if !is_discovered_target(root, repo_path, config) {
+        return false;
+    }
+    let agents_binary = repo_path.as_str().starts_with(".agents/")
+        && detect_language(repo_path) == Language::BinaryAsset;
+    agents_binary || !ignore_set.is_match(repo_path.as_str())
 }
 
 fn discover_all(
@@ -169,9 +194,7 @@ fn discover_all(
             continue;
         };
         let repo_path = RepoPath::new(rel_str)?;
-        if is_discovered_target(root, &repo_path, config)
-            && !ignore_set.is_match(repo_path.as_str())
-        {
+        if should_include_discovered(root, &repo_path, config, ignore_set) {
             paths.push(repo_path);
         }
     }
@@ -200,9 +223,7 @@ fn discover_staged(
         if !root.join(repo_path.as_str()).is_file() {
             continue;
         }
-        if is_discovered_target(root, &repo_path, config)
-            && !ignore_set.is_match(repo_path.as_str())
-        {
+        if should_include_discovered(root, &repo_path, config, ignore_set) {
             paths.push(repo_path);
         }
     }

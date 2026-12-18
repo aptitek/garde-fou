@@ -59,6 +59,7 @@ pub mod policies;
 pub mod project_settings;
 pub mod py_ecosystems_violations;
 pub mod python_violations;
+pub mod rust_violations;
 pub mod shell_ps_tools;
 pub mod shell_ps_violations;
 pub mod skills_catalog;
@@ -172,6 +173,7 @@ pub use {
     python_violations::{
         CoverageFailUnder, DebugArtifactKind, ExceptViolationKind, PythonViolation, UnsafeExecKind,
     },
+    rust_violations::RustViolation,
     shell_ps_tools::{
         DockerToolsConfig, HadolintConfigIssue, PowerShellToolsConfig, PsScriptAnalyzerConfigIssue,
         ShellInfraConfigIssue, ShellToolsConfig, ShellcheckConfigIssue,

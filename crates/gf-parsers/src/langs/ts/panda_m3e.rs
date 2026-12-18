@@ -68,7 +68,10 @@ fn check_tonal_pair(bg_role: Option<(&str, Span)>, fg_role: Option<(&str, Span)>
             out.push(LangRuleFinding::new(
                 M3eViolation::TonalPairing,
                 fg_span,
-                format!("MD3 tonal mismatch: surface `{bg}` requires `{allowed:?}`, found `{fg}`"),
+                format!(
+                    "MD3 tonal mismatch: surface `{bg}` requires `{}`, found `{fg}`",
+                    allowed.join(" | ")
+                ),
             ));
         }
     }

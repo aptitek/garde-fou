@@ -2,19 +2,61 @@
 //! local `GF062`/`GF064`, and static UI `a11y` `GF066`).
 
 use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use gf_core::{
-    Config, ContenusIssueKind, Diagnostic, DomainKind, FormeFindingKind, Language, Severity, Span,
+    Config, ContenusIssueKind, Diagnostic, DomainKind, FeatureId, FormeFindingKind, Language, Span,
     StyleLeakKind, UastDocument, UiCheckKind, Validation, classify_path_for_archetype,
     is_forme_token_path, is_root_governance_doc,
 };
 
 use crate::checks::{SourceLoc, rule_error as domain_diag};
-use crate::format_workspace_checks::emit_svg_hazards;
+use crate::local_asset_checks::check_local_asset;
+use crate::process_adapter_checks::is_rust_forme_exempt;
 
-fn check_code_style_and_ui(doc: &UastDocument, domain: DomainKind, out: &mut Vec<Diagnostic>) {
+fn emit_code_style_leak(
+    doc: &UastDocument,
+    leak: &gf_core::StyleLeakFinding,
+    rust_ui_active: bool,
+    out: &mut Vec<Diagnostic>,
+) {
+    let loc = SourceLoc::new(&doc.path, leak.span);
+    match leak.kind {
+        StyleLeakKind::RawColorLiteral if doc.language == Language::Rust => {
+            if rust_ui_active {
+                out.push(domain_diag(
+                    "GF060",
+                    format!("`Forme` style leak in Rust UI `Code`: {}", leak.detail),
+                    "Consume semantic palette tokens from `*-tokens`/`*-theme` crates instead of literal Rust colors in `Code` (or declare `domains.forme_adapter_globs`).",
+                    loc,
+                ));
+            }
+        }
+        StyleLeakKind::CssInJs
+        | StyleLeakKind::InlineStyleAttr
+        | StyleLeakKind::StyleElement
+        | StyleLeakKind::RawColorLiteral
+        | StyleLeakKind::RawCssUnit => out.push(domain_diag(
+            "GF060",
+            format!("`Forme` style leak in `Code`: {}", leak.detail),
+            "Remove CSS-in-JS, inline `style=`, and raw color/unit literals from `Code`; reference semantic CSS classes or Design Tokens in `Forme`.",
+            loc,
+        )),
+        StyleLeakKind::DataUri | StyleLeakKind::InlineSvg => out.push(domain_diag(
+            "GF064",
+            format!("`Asset` leak in `Code`: {}", leak.detail),
+            "Extract inline `<svg>` and `data:` payloads into standalone files under `assets/` (`asset_globs`).",
+            loc,
+        )),
+    }
+}
+
+fn check_code_style_and_ui(
+    doc: &UastDocument,
+    domain: DomainKind,
+    config: &Config,
+    out: &mut Vec<Diagnostic>,
+) {
     if doc.language == Language::Css && domain != DomainKind::Forme {
         out.push(domain_diag(
             "GF060",
@@ -26,26 +68,11 @@ fn check_code_style_and_ui(doc: &UastDocument, domain: DomainKind, out: &mut Vec
     if domain != DomainKind::Code {
         return;
     }
+    let rust_ui_active = doc.language == Language::Rust
+        && config.project.features.contains(&FeatureId::Ui)
+        && !is_rust_forme_exempt(doc, config);
     for leak in &doc.style_leaks {
-        let loc = SourceLoc::new(&doc.path, leak.span);
-        match leak.kind {
-            StyleLeakKind::CssInJs
-            | StyleLeakKind::InlineStyleAttr
-            | StyleLeakKind::StyleElement
-            | StyleLeakKind::RawColorLiteral
-            | StyleLeakKind::RawCssUnit => out.push(domain_diag(
-                "GF060",
-                format!("`Forme` style leak in `Code`: {}", leak.detail),
-                "Remove CSS-in-JS, inline `style=`, and raw color/unit literals from `Code`; reference semantic CSS classes or Design Tokens in `Forme`.",
-                loc,
-            )),
-            StyleLeakKind::DataUri | StyleLeakKind::InlineSvg => out.push(domain_diag(
-                "GF064",
-                format!("`Asset` leak in `Code`: {}", leak.detail),
-                "Extract inline `<svg>` and `data:` payloads into standalone files under `assets/` (`asset_globs`).",
-                loc,
-            )),
-        }
+        emit_code_style_leak(doc, leak, rust_ui_active, out);
     }
     for ui in &doc.ui_checks {
         if matches!(
@@ -190,48 +217,6 @@ fn check_contenus_and_local_texte(
     }
 }
 
-fn check_local_asset(
-    doc: &UastDocument,
-    domain: DomainKind,
-    config: &Config,
-    out: &mut Vec<Diagnostic>,
-) {
-    let Some(asset) = &doc.asset else {
-        return;
-    };
-    if domain != DomainKind::Asset && !crate::unity_checks::is_unity_3d_asset_dir(doc.path.as_str())
-    {
-        out.push(domain_diag(
-            "GF064",
-            format!("static asset `{}` placed outside `Asset` domain", doc.path),
-            "Move static media, icons, and fonts into `assets/`, `public/`, or `static/` (`asset_globs`).",
-            SourceLoc::new(&doc.path, Span::FIRST),
-        ));
-    }
-    if asset.byte_size > config.domains.max_asset_bytes {
-        let kb = u32::try_from(asset.byte_size / 1024)
-            .unwrap_or(u32::MAX)
-            .max(1);
-        let max_kb = u32::try_from(config.domains.max_asset_bytes / 1024).unwrap_or(u32::MAX);
-        out.push(Diagnostic {
-            rule_id: String::from("GF064"),
-            severity: Severity::Error,
-            message: format!(
-                "asset `{}` is {} bytes (max {})",
-                doc.path, asset.byte_size, config.domains.max_asset_bytes
-            ),
-            remediation: String::from(
-                "Compress/optimize the asset or raise `domains.max_asset_bytes` explicitly.",
-            ),
-            measured: kb,
-            threshold: max_kb,
-            path: doc.path.clone(),
-            span: Span::FIRST,
-        });
-    }
-    emit_svg_hazards(&doc.path, &asset.hazards, out);
-}
-
 /// Evaluates all single-file 6-domain segregation rules (`GF060`–`GF064`, `GF066`).
 pub fn check_single_file_domains(
     doc: &UastDocument,
@@ -240,7 +225,7 @@ pub fn check_single_file_domains(
     let domain =
         classify_path_for_archetype(&doc.path, &config.domains, config.effective_archetype());
     let mut diags = Vec::new();
-    check_code_style_and_ui(doc, domain, &mut diags);
+    check_code_style_and_ui(doc, domain, config, &mut diags);
     check_forme_tokens(doc, domain, config, &mut diags);
     check_contenus_and_local_texte(doc, domain, &mut diags);
     check_local_asset(doc, domain, config, &mut diags);
