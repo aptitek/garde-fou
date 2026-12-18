@@ -191,7 +191,7 @@ fn config_canonical_string_is_strictly_injective_across_every_field() {
 }
 
 #[test]
-fn atomic_boundaries_and_clean_code_tdd_rules_accessors_are_exact() {
+fn atomic_boundaries_accessors_are_exact() {
     let atomic = default_atomic_design_boundaries();
     assert_eq!(atomic.len(), 4);
     assert_eq!(
@@ -214,14 +214,16 @@ fn atomic_boundaries_and_clean_code_tdd_rules_accessors_are_exact() {
             .iter()
             .all(|b| b.allow.is_empty() && !b.reason.is_empty())
     );
+}
 
+#[test]
+fn clean_code_tdd_rules_accessors_are_exact() {
     let mut cc = CleanCodeConfig::default();
     assert!(cc.has_wildcard_exports() && cc.has_single_impl_traits());
     cc.yagni_rules.clear();
     assert!(!cc.has_wildcard_exports() && !cc.has_single_impl_traits());
     assert_eq!(YagniRule::WildcardExports.as_str(), "wildcard_exports");
     assert_eq!(YagniRule::SingleImplTraits.as_str(), "single_impl_traits");
-
     let mut tdd = TddConfig::default();
     assert!(!tdd.require_companion() && !tdd.require_stories());
     tdd.parity_gates.extend([
@@ -233,7 +235,6 @@ fn atomic_boundaries_and_clean_code_tdd_rules_accessors_are_exact() {
     assert_eq!(TddParityGate::ComponentStories.as_str(), "stories");
     assert_eq!(CommitConfig::default(), CommitConfig::strict_defaults());
     assert_eq!(ToolsConfig::default().python, PythonToolsConfig::default());
-
     let mut rules = ForbiddenRulesConfig::default();
     for kind in ForbiddenRuleKind::ALL {
         assert!(rules.contains(kind) && kind.to_string() == kind.as_str());
