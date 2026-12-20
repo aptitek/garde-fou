@@ -70,7 +70,12 @@ fn limits_prod_and_test_lines_override_and_hash() -> Result<(), Box<dyn std::err
     let resolved = cfg.effective_limits_for(&RepoPath::new("crates/demo/src/lib.rs")?);
     assert_eq!(resolved.max_prod_lines, Some(200));
     assert_eq!(resolved.max_test_lines, Some(400));
+    Ok(())
+}
 
+#[test]
+fn limit_override_apply_to_updates_every_field() {
+    let base = LimitsConfig::strict_defaults();
     let all_ov = LimitOverride {
         max_file_lines: Some(301),
         max_prod_lines: Some(201),
@@ -97,7 +102,6 @@ fn limits_prod_and_test_lines_override_and_hash() -> Result<(), Box<dyn std::err
     assert_eq!(full.max_imports_per_file, 21);
     assert_eq!(full.max_methods_per_type, 13);
     assert_eq!(full.max_struct_bools, 3);
-    Ok(())
 }
 
 #[test]
