@@ -1,6 +1,7 @@
 //! Tier 3 language ecosystem tool ingestion orchestrator (`GF082` & `GF043`).
 
 mod adapter_table;
+mod cargo_metadata_runner;
 mod compiled_runners;
 pub mod python_runners;
 mod tool_resolvers;
@@ -224,6 +225,10 @@ pub fn run_language_tool_adapters(ctx: &AdapterCtx<'_>) -> Result<Vec<Diagnostic
     }
     push_format_jobs(ctx.docs, ctx.staged_filter, &mut active_jobs);
     let mut all_diags = compiled_runners::run_compiled_language_adapters(ctx)?;
+    all_diags.extend(cargo_metadata_runner::run_rust_arch_bans(ctx)?);
+    all_diags.extend(crate::stale_globs::audit_stale_config_globs(
+        ctx.root, ctx.config,
+    )?);
     if active_jobs.is_empty() {
         return Ok(all_diags);
     }

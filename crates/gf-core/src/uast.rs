@@ -4,7 +4,8 @@ use alloc::{collections::BTreeSet, string::String, vec::Vec};
 use serde::{Deserialize, Serialize};
 
 use crate::clean_code::{
-    BypassFinding, ContractDecl, ContractImpl, KissYagniFinding, TestCaseSummary,
+    BypassFinding, ContractDecl, ContractImpl, KissYagniFinding, LiteralObfuscationFinding,
+    TestCaseSummary,
 };
 use crate::domain_summaries::{
     AcademicSummary, AssetDocument, CompiledModuleSummary, ContenusDocument, FormeDocument,
@@ -75,6 +76,12 @@ pub struct UastDocument {
     pub total_lines: u32,
     /// Total number of non-blank lines in the source text.
     pub effective_lines: u32,
+    /// Production line count before a terminal `#[cfg(test)]` block in Rust files.
+    #[serde(default)]
+    pub prod_lines: Option<u32>,
+    /// Line count of the terminal `#[cfg(test)]` block in Rust files.
+    #[serde(default)]
+    pub test_lines: Option<u32>,
     /// Syntax error or missing-token nodes detected in the file.
     pub syntax_errors: Vec<SyntaxErrorNode>,
     /// Module import declarations extracted from the file.
@@ -101,6 +108,9 @@ pub struct UastDocument {
     pub script_refs: BTreeSet<String>,
     /// Linter-bypass directives/attributes detected in CST (`GF070`).
     pub bypass_findings: Vec<BypassFinding>,
+    /// Literal obfuscation anti-bypass findings detected in CST (`GF070`).
+    #[serde(default)]
+    pub literal_obfuscations: Vec<LiteralObfuscationFinding>,
     /// Local KISS (`GF073`) and YAGNI (`GF074`) smells.
     pub kiss_yagni_findings: Vec<KissYagniFinding>,
     /// Behavioral contracts (`trait` / `interface` / `Protocol` with methods, `GF075`).
@@ -156,23 +166,14 @@ pub struct UastDocument {
 }
 
 impl UastDocument {
-    /// Constructs an empty [`UastDocument`] with initialized line metrics and file span.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`SpanError`] if constructing the root span fails.
-    pub fn new(
-        path: crate::path::RepoPath,
-        language: Language,
-        total_lines: u32,
-        effective_lines: u32,
-    ) -> Result<Self, crate::diagnostic::SpanError> {
-        let root_span = crate::diagnostic::Span::new(1, total_lines.max(1))?;
-        Ok(Self {
+    const fn empty_with_root(path: crate::path::RepoPath, language: Language) -> Self {
+        Self {
             path,
             language,
-            total_lines,
-            effective_lines,
+            total_lines: 0,
+            effective_lines: 0,
+            prod_lines: None,
+            test_lines: None,
             syntax_errors: Vec::new(),
             imports: Vec::new(),
             exports: Vec::new(),
@@ -186,6 +187,7 @@ impl UastDocument {
             asset_refs: BTreeSet::new(),
             script_refs: BTreeSet::new(),
             bypass_findings: Vec::new(),
+            literal_obfuscations: Vec::new(),
             kiss_yagni_findings: Vec::new(),
             contracts: Vec::new(),
             contract_impls: BTreeSet::new(),
@@ -207,7 +209,26 @@ impl UastDocument {
             compiled_meta: None,
             toolchain_meta: None,
             unity: None,
-            root: UastNode::leaf(UastKind::File, root_span),
-        })
+            root: UastNode::leaf(UastKind::File, crate::diagnostic::Span::FIRST),
+        }
+    }
+
+    /// Constructs an empty [`UastDocument`] with initialized line metrics and file span.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SpanError`] if constructing the root span fails.
+    pub fn new(
+        path: crate::path::RepoPath,
+        language: Language,
+        total_lines: u32,
+        effective_lines: u32,
+    ) -> Result<Self, crate::diagnostic::SpanError> {
+        let root_span = crate::diagnostic::Span::new(1, total_lines.max(1))?;
+        let mut doc = Self::empty_with_root(path, language);
+        doc.total_lines = total_lines;
+        doc.effective_lines = effective_lines;
+        doc.root = UastNode::leaf(UastKind::File, root_span);
+        Ok(doc)
     }
 }

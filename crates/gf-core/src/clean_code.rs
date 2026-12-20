@@ -139,6 +139,15 @@ pub struct BypassFinding {
     pub span: Span,
 }
 
+/// AST literal obfuscation finding attempting to evade static rules (`GF070`).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct LiteralObfuscationFinding {
+    /// Concise description of the obfuscated expression (e.g. `array.join("")`, `String.fromCharCode(...)`).
+    pub pattern: String,
+    /// 1-indexed source span of the obfuscated construct.
+    pub span: Span,
+}
+
 /// Category of local KISS (`GF073`) or YAGNI (`GF074`) finding.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum KissYagniKind {

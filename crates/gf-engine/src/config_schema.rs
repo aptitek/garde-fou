@@ -62,12 +62,19 @@ pub struct RawManifest {
     #[serde(default)]
     pub notebook: Option<NotebookSection>,
     #[serde(default)]
+    rust: Option<RustSection>,
+    #[serde(default)]
     paths: Option<PathsSection>,
     #[serde(default)]
     cache: Option<CacheSection>,
 }
 
 impl RawManifest {
+    /// Extracts `[rust.arch_bans]` map if configured.
+    pub fn take_rust_arch_bans(&mut self) -> BTreeMap<String, Vec<String>> {
+        self.rust.take().map_or_default(|r| r.arch_bans)
+    }
+
     /// Extracts and validates `[paths]` and `[cache]` (`hash` must be `"blake3"` if set).
     pub fn into_paths_and_cache(self) -> Result<PathsAndCache, EngineError> {
         let (ignore_paths, entrypoints) = self.paths.map_or_else(
@@ -119,6 +126,13 @@ pub struct NotebookSection {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct RustSection {
+    #[serde(default)]
+    arch_bans: BTreeMap<String, Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DomainsSection {
     pub code_globs: Option<Vec<String>>,
     pub scripts_globs: Option<Vec<String>>,
@@ -143,8 +157,10 @@ pub struct ScannersSection {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LimitsSection {
-    #[serde(rename = "max_file_lines")]
+    #[serde(rename = "max_file_lines", alias = "max_lines")]
     pub file_lines: Option<u32>,
+    pub max_prod_lines: Option<u32>,
+    pub max_test_lines: Option<u32>,
     #[serde(rename = "max_function_lines")]
     pub function_lines: Option<u32>,
     #[serde(rename = "max_parameters")]

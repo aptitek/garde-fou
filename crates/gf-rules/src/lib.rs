@@ -11,6 +11,7 @@ extern crate alloc;
 extern crate std;
 
 mod academic_workspace_checks;
+mod anti_evasion_checks;
 mod asset_and_script_checks;
 mod atomic_rust_checks;
 mod boundary_checks;
@@ -31,6 +32,7 @@ mod module_naming_checks;
 mod mutation_checks;
 mod panda_ratchet_checks;
 mod process_adapter_checks;
+mod rust_arch_bans;
 mod rust_import_resolver;
 mod security_checks;
 mod sql_rls_plsql_checks;
@@ -54,6 +56,7 @@ use gf_core::{Config, Diagnostic, ProjectContext, UastDocument, Validation};
 
 use {
     academic_workspace_checks::{check_local_notebook_rules, check_workspace_academic},
+    anti_evasion_checks::check_literal_obfuscations,
     asset_and_script_checks::check_workspace_assets_and_scripts,
     boundary_checks::check_architecture_boundaries,
     checks::{check_callables, check_file_metrics, check_syntax_errors},
@@ -63,7 +66,9 @@ use {
     format_workspace_checks::check_workspace_formats,
     i18n_checks::check_workspace_i18n,
     kiss_yagni_checks::{check_local_kiss_yagni_and_bypass, check_single_impl_contracts},
-    module_naming_checks::check_module_naming_hygiene,
+    module_naming_checks::{
+        check_file_line_caps, check_flat_prefix_sharding, check_module_naming_hygiene,
+    },
     process_adapter_checks::check_local_process_commands,
     security_checks::check_native_secrets,
     sql_workspace_checks::{check_local_sql_destructive_ddl, check_workspace_sql_migrations},
@@ -76,11 +81,13 @@ use {
     workspace_checks::check_dead_exports,
 };
 pub use {
+    anti_evasion_checks::check_stale_config_globs,
     checks::SourceLoc,
     governance_checks::{
         check_agentic_governance, check_architecture_purity, check_lock_integrity,
     },
     mutation_checks::evaluate_mutation_summary,
+    rust_arch_bans::check_rust_arch_bans,
     security_checks::{evaluate_crap_scores, evaluate_lcov_coverage},
     tarjan::find_scc_cycles,
     tool_checks::convert_external_tool_findings,
@@ -89,6 +96,7 @@ pub use {
 fn check_local_srp_and_uast(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
     Validation::<(), Diagnostic>::collect_all([
         check_syntax_errors(doc),
+        check_file_line_caps(doc, config),
         check_file_metrics(doc, config),
         check_module_naming_hygiene(doc, config),
         check_callables(doc, config),
@@ -105,6 +113,7 @@ fn check_local_domains_and_fortress(
         check_native_secrets(doc),
         check_single_file_domains(doc, config),
         check_local_kiss_yagni_and_bypass(doc, config),
+        check_literal_obfuscations(doc),
         check_local_test_assertions(doc, config),
         check_local_tool_and_lang_rules(doc, config),
         check_local_process_commands(doc, config),
@@ -187,6 +196,7 @@ pub fn evaluate_workspace(
         check_workspace_academic(docs),
         toolchain_checks::check_workspace_toolchains_and_mern(docs, ctx),
         unity_checks::check_workspace_unity_and_3d(docs, ctx),
+        check_flat_prefix_sharding(docs, config),
         check_architecture_purity(docs, config),
     ]);
     filter_disabled_rules(raw, config)

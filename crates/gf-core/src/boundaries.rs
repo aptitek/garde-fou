@@ -8,6 +8,8 @@ use alloc::vec;
 use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
+pub use crate::cargo_metadata::RustArchConfig;
+
 /// Integrity lock policy (`[integrity]` in `garde-fou.toml`).
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

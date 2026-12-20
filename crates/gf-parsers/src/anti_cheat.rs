@@ -4,6 +4,7 @@
 //! `#[cfg_attr(..., allow(...))]` directives) so string literals never false-positive.
 
 mod comment_debt;
+mod literal_obfuscation;
 mod rust_attrs;
 
 use gf_core::{BypassFinding, KissYagniFinding, KissYagniKind, Span, UastDocument};
@@ -16,6 +17,7 @@ use crate::test_inspector_script::extract_test_cases;
 use comment_debt::{
     is_rust_doc_comment, match_debt_marker, scan_children_for_commented_code, strip_comment_line,
 };
+use literal_obfuscation::extract_literal_obfuscations;
 use rust_attrs::inspect_rust_attribute;
 
 const COMMENT_BYPASS_PREFIXES: &[&str] = &[
@@ -190,6 +192,7 @@ fn scan_comment_text(raw: &str, base_span: Span, doc: &mut UastDocument) {
 /// Runs all CST fortress extractors (`GF070`, `GF073`, `GF074`, `GF075`, `GF076`).
 pub fn populate_cst_fortress(root: Node<'_>, source: &str, doc: &mut UastDocument) {
     walk_anti_cheat(root, source, doc);
+    extract_literal_obfuscations(root, source, doc);
     extract_kiss_and_yagni(root, source, doc);
     extract_contracts_and_impls(root, source, doc);
     extract_test_cases(root, source, doc);

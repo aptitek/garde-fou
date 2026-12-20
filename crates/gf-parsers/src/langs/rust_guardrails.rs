@@ -4,7 +4,7 @@ use gf_core::{EffectSightingKind, ForbiddenRuleKind, Span, UastDocument, UastKin
 use tree_sitter::Node;
 
 use super::rust_casts_debug::inspect_rust_casts_and_debug;
-use super::rust_effects::{inspect_rust_effect_node, push_effect};
+use super::rust_effects::{has_preceding_cfg_test_attr, inspect_rust_effect_node, push_effect};
 use super::rust_ui_process::inspect_rust_ui_and_process;
 use super::sql::embedded_sql::inspect_rust_embedded_sql_node;
 use crate::cst::{field_name_string, node_span, node_text};
@@ -181,4 +181,38 @@ pub fn inspect_rust_guardrail_node(
         "let_declaration" => inspect_let_discard(node, source, in_cfg_test, doc),
         _ => {}
     }
+}
+
+/// Splits a Rust file's `total_lines` into `(prod_lines, test_lines)` when the file ends with
+/// a terminal `#[cfg(test)] mod ...` block.
+#[must_use]
+pub fn split_rust_prod_test_lines(root: Node<'_>, source: &str, total_lines: u32) -> (u32, u32) {
+    let mut cursor = root.walk();
+    let last_item = root
+        .named_children(&mut cursor)
+        .filter(|ch| !matches!(ch.kind(), "line_comment" | "block_comment"))
+        .last();
+    let Some(item) = last_item else {
+        return (total_lines, 0);
+    };
+    if item.kind() != "mod_item" || !has_preceding_cfg_test_attr(item, source) {
+        return (total_lines, 0);
+    }
+    let first_attr = std::iter::successors(item.prev_sibling(), Node::prev_sibling)
+        .take_while(|s| {
+            matches!(
+                s.kind(),
+                "attribute_item" | "line_comment" | "block_comment"
+            )
+        })
+        .filter(|s| s.kind() == "attribute_item")
+        .last();
+    let start_row = first_attr.map_or_else(
+        || item.start_position().row,
+        |attr| attr.start_position().row,
+    );
+    let prod_lines = u32::try_from(start_row)
+        .unwrap_or(total_lines)
+        .min(total_lines);
+    (prod_lines, total_lines.saturating_sub(prod_lines))
 }

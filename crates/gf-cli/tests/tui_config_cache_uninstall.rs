@@ -46,6 +46,8 @@ fn lossless_config_patcher_preserves_comments_and_syncs_cleanly()
     let toml_path = dir.join("garde-fou.toml");
     let orig = fs::read_to_string(&toml_path)?;
     let with_ignore = orig.replacen("ignore_paths = []", "ignore_paths = [\"challenges/**\"]", 1);
+    fs::create_dir_all(dir.join("challenges"))?;
+    fs::write(dir.join("challenges/sample.txt"), "fixture\n")?;
     let enriched = format!("# Mon commentaire précieux\n{with_ignore}");
     fs::write(&toml_path, enriched)?;
 

@@ -4,7 +4,7 @@ use gf_core::{CallableDecl, CallableKind, Language, RepoPath, TypeDecl, TypeKind
 use tree_sitter::Node;
 
 use super::rust_effects::{extract_use, has_preceding_cfg_test_attr, maybe_push_export};
-use super::rust_guardrails::inspect_rust_guardrail_node;
+use super::rust_guardrails::{inspect_rust_guardrail_node, split_rust_prod_test_lines};
 use crate::anti_cheat::populate_cst_fortress;
 use crate::complexity::ComplexityRules;
 use crate::cst::{
@@ -40,18 +40,22 @@ pub struct RustExtractor;
 
 impl LanguageExtractor for RustExtractor {
     fn extract(&self, path: &RepoPath, source: &str) -> Result<UastDocument, ParseError> {
-        let ts_lang = tree_sitter_rust::LANGUAGE.into();
-        let tree = parse_with_language(&ts_lang, source)?;
+        let tree = parse_with_language(&tree_sitter_rust::LANGUAGE.into(), source)?;
         let (total_lines, effective_lines) = line_metrics(source);
         let mut doc =
             UastDocument::new(path.clone(), Language::Rust, total_lines, effective_lines)?;
-        let root = tree.root_node();
-        doc.syntax_errors = collect_syntax_errors(root);
-        doc.referenced_symbols = collect_referenced_symbols(root, source);
-        walk_rust(root, source, false, &mut doc);
-        populate_cst_fortress(root, source, &mut doc);
+        populate_rust_document(tree.root_node(), source, total_lines, &mut doc);
         Ok(doc)
     }
+}
+
+fn populate_rust_document(root: Node<'_>, source: &str, total_lines: u32, doc: &mut UastDocument) {
+    let (prod_lines, test_lines) = split_rust_prod_test_lines(root, source, total_lines);
+    (doc.prod_lines, doc.test_lines) = (Some(prod_lines), Some(test_lines));
+    doc.syntax_errors = collect_syntax_errors(root);
+    doc.referenced_symbols = collect_referenced_symbols(root, source);
+    walk_rust(root, source, false, doc);
+    populate_cst_fortress(root, source, doc);
 }
 
 fn count_struct_bool_fields(body: Option<Node<'_>>, source: &str) -> u32 {
@@ -186,17 +190,15 @@ fn record_rust_ui_tr(node: Node<'_>, source: &str, doc: &mut UastDocument) {
     if !(ftxt.ends_with("ui_tr") || ftxt.ends_with("ui_tr_fmt")) {
         return;
     }
-    let Some(args) = node.child_by_field_name("arguments") else {
-        return;
-    };
-    let mut ac = args.walk();
-    for ch in args.named_children(&mut ac) {
-        if ch.kind() == "string_literal" {
-            let k = node_text(ch, source).trim_matches('"');
-            if !k.is_empty() {
-                doc.translation_keys_used.insert(String::from(k));
-                return;
-            }
+    if let Some(args) = node.child_by_field_name("arguments") {
+        let mut ac = args.walk();
+        if let Some(k) = args
+            .named_children(&mut ac)
+            .filter(|ch| ch.kind() == "string_literal")
+            .map(|ch| node_text(ch, source).trim_matches('"'))
+            .find(|k| !k.is_empty())
+        {
+            doc.translation_keys_used.insert(String::from(k));
         }
     }
 }

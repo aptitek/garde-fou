@@ -19,6 +19,37 @@ min_clone_nodes = 40
 min_clone_similarity_pct = 85
 max_struct_bools = 2
 
+# Pre-existing flat-prefix module groups grandfathered for GF079 (new directories remain enforced)
+[limits.overrides."crates/gf-cli/src/tui/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-engine/src/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-engine/src/init/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/langs/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/langs/sql/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/langs/ts/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/langs/unity/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-parsers/src/langs/yaml/*"]
+disabled_rules = ["GF079"]
+
+[limits.overrides."crates/gf-rules/src/*"]
+disabled_rules = ["GF079"]
+
 [rules]
 forbid_unsafe = true
 forbid_unwrap = true

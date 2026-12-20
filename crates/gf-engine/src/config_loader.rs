@@ -133,6 +133,8 @@ fn merge_limits(
     }
     let limits = LimitsConfig {
         max_file_lines: s.file_lines.unwrap_or(base.max_file_lines),
+        max_prod_lines: s.max_prod_lines.or(base.max_prod_lines),
+        max_test_lines: s.max_test_lines.or(base.max_test_lines),
         max_function_lines: s.function_lines.unwrap_or(base.max_function_lines),
         max_parameters: s.parameters.unwrap_or(base.max_parameters),
         max_cyclomatic_complexity: s
@@ -209,6 +211,7 @@ fn build_loaded_config(mut raw: RawManifest) -> Result<LoadedWorkspaceConfig, En
     )?;
     analyzer.sql = merge_sql(raw.sql.take())?;
     analyzer.notebook = parse_notebook_section(raw.notebook.take());
+    analyzer.rust.arch_bans = raw.take_rust_arch_bans();
     let pc: PathsAndCache = raw.into_paths_and_cache()?;
     analyzer.ignore_paths = pc.ignore_paths;
     analyzer.entrypoints = pc.entrypoints;

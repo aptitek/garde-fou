@@ -16,6 +16,7 @@ pub mod agent_fragments;
 pub mod agent_templates;
 pub mod archetype_policy;
 pub mod boundaries;
+pub mod cargo_metadata;
 pub mod clean_code;
 pub mod commit_msg;
 pub mod compiled_tools;
@@ -124,28 +125,24 @@ pub use {
         AcademicSummary, AcademicViolation, NotebookCellMetrics, NotebookConfig, NotebookViolation,
         ObsidianViolation, QuartoViolation, WorkspaceRefItem,
     },
-    archetype_policy::{
-        ArchetypePolicy, ArchetypeSetting, DeadExportGate, ScriptTestGate, WorkspaceArchetype,
-        classify_path_for_archetype,
-    },
-    config::{
-        ArchitectureConfig, Config, CoverageConfig, ForbiddenRuleKind, ForbiddenRulesConfig,
-        ProjectConfig, ScannerPolicy, ScannersConfig,
-    },
-    context::{FeatureId, FrameworkId, LanguageId, ProjectContext},
-    diagnostic::{Diagnostic, Severity, Span, SpanError},
-    limits_override::{LimitOverride, LimitsConfig},
-};
-pub use {
     agent_fragments::{
         AGENTS_MANAGED_END, AGENTS_MANAGED_START, compose_agents_managed_block,
         demote_headings_outside_fences, extract_agents_managed_block, merge_agents_md,
     },
     agent_templates::EMBEDDED_GARDE_FOU_SKILL,
+    archetype_policy::{
+        ArchetypePolicy, ArchetypeSetting, DeadExportGate, ScriptTestGate, WorkspaceArchetype,
+        classify_path_for_archetype,
+    },
     boundaries::{BoundaryRule, IntegrityConfig, LockStatus, default_atomic_design_boundaries},
+    cargo_metadata::{
+        CargoDepKindInfo, CargoMetadata, CargoNodeDep, CargoPackage, CargoResolve,
+        CargoResolveNode, RustArchConfig,
+    },
     clean_code::{
         BypassFinding, CleanCodeConfig, ContractDecl, ContractImpl, KissYagniFinding,
-        KissYagniKind, ReactPropsBoolPolicy, TddConfig, TddParityGate, TestCaseSummary, YagniRule,
+        KissYagniKind, LiteralObfuscationFinding, ReactPropsBoolPolicy, TddConfig, TddParityGate,
+        TestCaseSummary, YagniRule,
     },
     commit_msg::{CommitConfig, validate_commit_message},
     compiled_tools::{
@@ -155,6 +152,22 @@ pub use {
     compiled_violations::{
         CSharpViolation, CompiledLangViolation, CompiledModuleSummary, ConcreteTypeMethods,
         GoViolation, KotlinViolation, StructuralInterfaceDecl,
+    },
+    config::{
+        ArchitectureConfig, Config, CoverageConfig, ForbiddenRuleKind, ForbiddenRulesConfig,
+        ProjectConfig, ScannerPolicy, ScannersConfig,
+    },
+    context::{FeatureId, FrameworkId, LanguageId, ProjectContext},
+    dart_flutter_violations::{DartFlutterViolation, DartViolation, FlutterViolation},
+    dart_tools::{
+        DartConfigIssue, DartToolsConfig, is_dart_generated_file, is_dart_tool_config_file,
+    },
+    db_procedural_violations::{
+        DbProceduralViolation, MariaDbViolation, PostgresAdvViolation, ProceduralSqlViolation,
+    },
+    diagnostic::{Diagnostic, Severity, Span, SpanError},
+    diagrams_i18n_violations::{
+        DiagramI18nViolation, I18nViolation, MermaidViolation, PlantUmlViolation,
     },
     embedded_vrc_skills::{
         EMBEDDED_VRC_SKILLS, EmbeddedSkillFile, EmbeddedSkillPack, is_embedded_vrc_skill_id,
@@ -169,6 +182,15 @@ pub use {
     lang_rule_violation::LangRuleViolation,
     language_meta::{
         TsconfigStrictState, TsconfigSummary, is_known_strict_preset, is_ts_declaration_path,
+    },
+    limits_override::{LimitOverride, LimitsConfig},
+    minecraft_tools::{MinecraftConfigIssue, MinecraftToolsConfig, is_minecraft_tool_config_file},
+    minecraft_violations::{McFunctionViolation, MinecraftModViolation, MinecraftViolation},
+    php_symfony_violations::{PhpSymfonyViolation, PhpViolation, SymfonyViolation, TwigViolation},
+    php_tools::{PhpConfigIssue, PhpToolsConfig, is_php_tool_config_file},
+    py_ecosystems_violations::{
+        DjangoViolation, LlmAgentViolation, MlDlViolation, NiceGuiViolation, PyEcosystemViolation,
+        is_django_migration_path,
     },
     python_violations::{
         CoverageFailUnder, DebugArtifactKind, ExceptViolationKind, PythonViolation, UnsafeExecKind,
@@ -200,8 +222,14 @@ pub use {
         ToolConfigFinding, TypeScriptToolsConfig, is_audited_tool_config_file,
         is_tsconfig_filename,
     },
+    toolchain_mern_violations::{
+        MernViolation, NodeViolation, ToolchainSummary, ToolchainViolation,
+        is_toolchain_audited_file,
+    },
     tools_config::ToolsConfig,
     ts_violations::{AsyncHazardKind, ReactViolation, TsDebugKind, TypescriptViolation},
+    uast::{Language, UastDocument, UastKind, UastNode},
+    ui_i18n::{UiLocale, UiLocalePolicy, ui_tr, ui_tr_fmt},
     web_edge_summary::{WebEdgeSummary, WranglerSummary, is_web_edge_tool_config_file},
     web_edge_tools::{
         CloudflareViolation, DrizzleViolation, WebEdgeConfigIssue, WebEdgeViolation, WebToolsConfig,
@@ -217,30 +245,4 @@ pub use {
     yaml_violations::{
         ComposeViolation, WorkflowViolation, YamlFlavor, YamlViolation, classify_yaml_flavor,
     },
-};
-pub use {
-    dart_flutter_violations::{DartFlutterViolation, DartViolation, FlutterViolation},
-    dart_tools::{
-        DartConfigIssue, DartToolsConfig, is_dart_generated_file, is_dart_tool_config_file,
-    },
-    db_procedural_violations::{
-        DbProceduralViolation, MariaDbViolation, PostgresAdvViolation, ProceduralSqlViolation,
-    },
-    diagrams_i18n_violations::{
-        DiagramI18nViolation, I18nViolation, MermaidViolation, PlantUmlViolation,
-    },
-    minecraft_tools::{MinecraftConfigIssue, MinecraftToolsConfig, is_minecraft_tool_config_file},
-    minecraft_violations::{McFunctionViolation, MinecraftModViolation, MinecraftViolation},
-    php_symfony_violations::{PhpSymfonyViolation, PhpViolation, SymfonyViolation, TwigViolation},
-    php_tools::{PhpConfigIssue, PhpToolsConfig, is_php_tool_config_file},
-    py_ecosystems_violations::{
-        DjangoViolation, LlmAgentViolation, MlDlViolation, NiceGuiViolation, PyEcosystemViolation,
-        is_django_migration_path,
-    },
-    toolchain_mern_violations::{
-        MernViolation, NodeViolation, ToolchainSummary, ToolchainViolation,
-        is_toolchain_audited_file,
-    },
-    uast::{Language, UastDocument, UastKind, UastNode},
-    ui_i18n::{UiLocale, UiLocalePolicy, ui_tr, ui_tr_fmt},
 };

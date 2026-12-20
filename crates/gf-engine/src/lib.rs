@@ -24,6 +24,7 @@ mod runner;
 pub mod scaffold;
 pub mod scanners;
 pub mod sql_context;
+mod stale_globs;
 pub mod types;
 pub mod uninstall;
 pub mod unity_dep_graph;

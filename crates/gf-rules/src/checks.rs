@@ -85,7 +85,7 @@ pub fn check_syntax_errors(doc: &UastDocument) -> Validation<(), Diagnostic> {
     Validation::<(), Diagnostic>::from_errors(diags)
 }
 
-fn should_enforce_line_cap(doc: &UastDocument) -> bool {
+pub fn should_enforce_line_cap(doc: &UastDocument) -> bool {
     !matches!(
         doc.language,
         Language::Yaml
@@ -130,19 +130,6 @@ fn is_exempt_from_import_limit(doc: &UastDocument, config: &Config) -> bool {
 pub fn check_file_metrics(doc: &UastDocument, config: &Config) -> Validation<(), Diagnostic> {
     let mut diags = Vec::new();
     let limits = config.effective_limits_for(&doc.path);
-    if should_enforce_line_cap(doc) && doc.total_lines > limits.max_file_lines {
-        diags.push(build_metric_error(MetricErrorSpec {
-            rule_id: "GF001",
-            message: format!(
-                "file `{}` has {} lines (max {})",
-                doc.path, doc.total_lines, limits.max_file_lines
-            ),
-            remediation: "SRP: Split cohesive types or functions into focused submodules; never compact multiple statements onto single lines or delete tests/docs to reduce line count.",
-            measured: doc.total_lines,
-            threshold: limits.max_file_lines,
-            loc: SourceLoc::new(&doc.path, doc.root.span),
-        }));
-    }
 
     let import_count = u32::try_from(doc.imports.len()).unwrap_or(u32::MAX);
     if import_count > limits.max_imports_per_file && !is_exempt_from_import_limit(doc, config) {

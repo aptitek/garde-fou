@@ -15,6 +15,12 @@ pub(crate) use crate::path::RepoPath;
 pub struct LimitsConfig {
     /// Maximum number of lines allowed in a single source file (`GF001`).
     pub max_file_lines: u32,
+    /// Optional production-code line cap for Rust files with a terminal `#[cfg(test)]` block (`GF001`).
+    #[serde(default)]
+    pub max_prod_lines: Option<u32>,
+    /// Optional line cap for the terminal `#[cfg(test)]` block in Rust files (`GF001`).
+    #[serde(default)]
+    pub max_test_lines: Option<u32>,
     /// Maximum number of effective (non-blank) lines allowed per function or method (`GF002`).
     pub max_function_lines: u32,
     /// Maximum parameter count allowed per callable signature (`GF003`).
@@ -45,6 +51,8 @@ impl LimitsConfig {
     pub const fn strict_defaults() -> Self {
         Self {
             max_file_lines: 250,
+            max_prod_lines: None,
+            max_test_lines: None,
             max_function_lines: 50,
             max_parameters: 4,
             max_cyclomatic_complexity: 10,
@@ -71,8 +79,14 @@ impl Default for LimitsConfig {
 #[serde(deny_unknown_fields)]
 pub struct LimitOverride {
     /// Override `max_file_lines` (`GF001`) for matching paths.
-    #[serde(default)]
+    #[serde(default, alias = "max_lines")]
     pub max_file_lines: Option<u32>,
+    /// Override `max_prod_lines` (`GF001`) for matching Rust paths.
+    #[serde(default)]
+    pub max_prod_lines: Option<u32>,
+    /// Override `max_test_lines` (`GF001`) for matching Rust paths.
+    #[serde(default)]
+    pub max_test_lines: Option<u32>,
     /// Override `max_function_lines` (`GF002`) for matching paths.
     #[serde(default)]
     pub max_function_lines: Option<u32>,
@@ -102,47 +116,42 @@ pub struct LimitOverride {
     pub disabled_rules: Vec<String>,
 }
 
+const fn pick_u32(ov: Option<u32>, base: u32) -> u32 {
+    match ov {
+        Some(v) => v,
+        None => base,
+    }
+}
+
+const fn pick_opt(ov: Option<u32>, base: Option<u32>) -> Option<u32> {
+    match ov {
+        Some(v) => Some(v),
+        None => base,
+    }
+}
+
 impl LimitOverride {
     /// Applies any configured numeric threshold overrides onto `base`.
     #[must_use]
     pub const fn apply_to(&self, base: LimitsConfig) -> LimitsConfig {
         LimitsConfig {
-            max_file_lines: match self.max_file_lines {
-                Some(v) => v,
-                None => base.max_file_lines,
-            },
-            max_function_lines: match self.max_function_lines {
-                Some(v) => v,
-                None => base.max_function_lines,
-            },
-            max_parameters: match self.max_parameters {
-                Some(v) => v,
-                None => base.max_parameters,
-            },
-            max_cyclomatic_complexity: match self.max_cyclomatic_complexity {
-                Some(v) => v,
-                None => base.max_cyclomatic_complexity,
-            },
-            max_cognitive_complexity: match self.max_cognitive_complexity {
-                Some(v) => v,
-                None => base.max_cognitive_complexity,
-            },
-            max_nesting_depth: match self.max_nesting_depth {
-                Some(v) => v,
-                None => base.max_nesting_depth,
-            },
-            max_imports_per_file: match self.max_imports_per_file {
-                Some(v) => v,
-                None => base.max_imports_per_file,
-            },
-            max_methods_per_type: match self.max_methods_per_type {
-                Some(v) => v,
-                None => base.max_methods_per_type,
-            },
-            max_struct_bools: match self.max_struct_bools {
-                Some(v) => v,
-                None => base.max_struct_bools,
-            },
+            max_file_lines: pick_u32(self.max_file_lines, base.max_file_lines),
+            max_prod_lines: pick_opt(self.max_prod_lines, base.max_prod_lines),
+            max_test_lines: pick_opt(self.max_test_lines, base.max_test_lines),
+            max_function_lines: pick_u32(self.max_function_lines, base.max_function_lines),
+            max_parameters: pick_u32(self.max_parameters, base.max_parameters),
+            max_cyclomatic_complexity: pick_u32(
+                self.max_cyclomatic_complexity,
+                base.max_cyclomatic_complexity,
+            ),
+            max_cognitive_complexity: pick_u32(
+                self.max_cognitive_complexity,
+                base.max_cognitive_complexity,
+            ),
+            max_nesting_depth: pick_u32(self.max_nesting_depth, base.max_nesting_depth),
+            max_imports_per_file: pick_u32(self.max_imports_per_file, base.max_imports_per_file),
+            max_methods_per_type: pick_u32(self.max_methods_per_type, base.max_methods_per_type),
+            max_struct_bools: pick_u32(self.max_struct_bools, base.max_struct_bools),
             ..base
         }
     }
@@ -152,8 +161,10 @@ impl LimitOverride {
     pub fn canonical_fragment(&self) -> String {
         let mut rules = self.disabled_rules.clone();
         rules.sort();
-        let vals: [Option<u32>; 9] = [
+        let vals: [Option<u32>; 11] = [
             self.max_file_lines,
+            self.max_prod_lines,
+            self.max_test_lines,
             self.max_function_lines,
             self.max_parameters,
             self.max_cyclomatic_complexity,

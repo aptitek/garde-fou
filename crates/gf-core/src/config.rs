@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::academic_violations::NotebookConfig;
 use crate::archetype_policy::{ArchetypeSetting, WorkspaceArchetype};
-use crate::boundaries::{BoundaryRule, IntegrityConfig};
+use crate::boundaries::{BoundaryRule, IntegrityConfig, RustArchConfig};
 use crate::clean_code::{CleanCodeConfig, TddConfig};
 use crate::commit_msg::CommitConfig;
 use crate::context::{FeatureId, FrameworkId, LanguageId};
@@ -99,6 +99,9 @@ pub struct Config {
     /// Jupyter Notebook hygiene policy (`[notebook]`, `GF080`).
     #[serde(default)]
     pub notebook: NotebookConfig,
+    /// Rust workspace transitive dependency bans (`[rust.arch_bans]`, `GF072`).
+    #[serde(default)]
+    pub rust: RustArchConfig,
     /// Explicit repository-relative glob patterns excluded from analysis.
     pub ignore_paths: Vec<String>,
     /// Explicit repository-relative glob patterns marking binary/library entrypoints.
@@ -128,6 +131,7 @@ impl Config {
             rules: ForbiddenRulesConfig::strict_defaults(),
             sql: SqlConfig::strict_defaults(),
             notebook: NotebookConfig::default(),
+            rust: RustArchConfig::empty(),
             ignore_paths: Vec::new(),
             entrypoints: Vec::new(),
         }
@@ -158,7 +162,7 @@ impl Config {
             .map(BoundaryRule::canonical_fragment)
             .collect();
         format!(
-            "lk={}|bnd=[{}]|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "lk={}|bnd=[{}]|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             self.integrity.canonical_fragment(),
             bnd.join(";"),
             self.architecture.canonical_fragment(),
@@ -170,6 +174,7 @@ impl Config {
             self.rules.canonical_fragment(),
             self.sql.canonical_fragment(),
             self.notebook.canonical_fragment(),
+            self.rust.canonical_fragment(),
             overrides_canonical_fragment(&self.limit_overrides),
         )
     }
@@ -193,8 +198,10 @@ impl Config {
         let cov = self.coverage.canonical_fragment();
         let mut_f = self.mutation.canonical_fragment();
         let arch = self.project.archetype.as_str();
+        let pl = l.max_prod_lines.map_or_else(|| String::from("-"), |v| format!("{v}"));
+        let tl = l.max_test_lines.map_or_else(|| String::from("-"), |v| format!("{v}"));
         format!(
-            "v18|arch={arch}|fl={}|fnl={}|p={}|cyc={}|cog={}|nest={}|imp={}|meth={}|sb={}|cll={}|cln={}|csim={}|{dom}|{fort}|sec={sec}|vul={vul}|{cov}|{mut_f}|i={}|e={}|l={}|ft={}|fw={}",
+            "v19|arch={arch}|fl={}|pl={pl}|tl={tl}|fnl={}|p={}|cyc={}|cog={}|nest={}|imp={}|meth={}|sb={}|cll={}|cln={}|csim={}|{dom}|{fort}|sec={sec}|vul={vul}|{cov}|{mut_f}|i={}|e={}|l={}|ft={}|fw={}",
             l.max_file_lines, l.max_function_lines, l.max_parameters,
             l.max_cyclomatic_complexity, l.max_cognitive_complexity, l.max_nesting_depth,
             l.max_imports_per_file, l.max_methods_per_type, l.max_struct_bools,
