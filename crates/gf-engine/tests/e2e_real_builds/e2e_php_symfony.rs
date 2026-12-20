@@ -101,9 +101,13 @@ fn normalize_symfony_skeleton_for_adoption(root: &std::path::Path) -> E2eResult 
     }
     let cfg_path = root.join("garde-fou.toml");
     let cfg = std::fs::read_to_string(&cfg_path).map_err(|e| e.to_string())?;
+    let mut extras = String::from("\n  \"config/**\",");
+    if root.join(".symfony.local.yaml").is_file() {
+        extras.push_str("\n  \".symfony.local.yaml\",");
+    }
     std::fs::write(
         &cfg_path,
-        cfg.replace("ignore_paths = [", "ignore_paths = [\n  \"config/**\","),
+        cfg.replace("ignore_paths = [", &format!("ignore_paths = [{extras}")),
     )
     .map_err(|e| e.to_string())
 }
