@@ -37,6 +37,8 @@ fn detects_stale_forme_adapter_and_ignore_path_globs() -> Result<(), Box<dyn std
 
     cfg.domains.forme_adapter_globs = vec![
         String::from("src/ui/canvas.rs"),
+        String::from("canvas.rs"),
+        String::from("other/canvas.rs"),
         String::from("**/preview_viewport.rs"),
     ];
     cfg.ignore_paths = vec![
@@ -46,12 +48,15 @@ fn detects_stale_forme_adapter_and_ignore_path_globs() -> Result<(), Box<dyn std
     let Validation::Invalid(diags) = check_stale_config_globs(&existing, &cfg) else {
         return Err("expected stale glob diagnostics".into());
     };
-    assert_eq!(diags.len(), 2);
+    assert_eq!(diags.len(), 3);
     assert_eq!(diags[0].rule_id, "GF070");
     assert!(diags[0].message.contains("forme_adapter_globs"));
-    assert!(diags[0].message.contains("preview_viewport.rs"));
+    assert!(diags[0].message.contains("other/canvas.rs"));
     assert_eq!(diags[1].rule_id, "GF070");
-    assert!(diags[1].message.contains("ignore_paths"));
-    assert!(diags[1].message.contains("legacy/obsolete.rs"));
+    assert!(diags[1].message.contains("forme_adapter_globs"));
+    assert!(diags[1].message.contains("preview_viewport.rs"));
+    assert_eq!(diags[2].rule_id, "GF070");
+    assert!(diags[2].message.contains("ignore_paths"));
+    assert!(diags[2].message.contains("legacy/obsolete.rs"));
     Ok(())
 }

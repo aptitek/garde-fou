@@ -108,7 +108,7 @@ pub fn check_rust_arch_bans(
     metadata: &CargoMetadata,
     arch_bans: &BTreeMap<String, Vec<String>>,
 ) -> Validation<(), Diagnostic> {
-    if arch_bans.is_empty() || metadata.resolve.is_none() {
+    if metadata.resolve.is_none() {
         return Validation::Valid(());
     }
     let pkg_by_id: BTreeMap<&str, &CargoPackage> = metadata

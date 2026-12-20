@@ -70,6 +70,33 @@ fn limits_prod_and_test_lines_override_and_hash() -> Result<(), Box<dyn std::err
     let resolved = cfg.effective_limits_for(&RepoPath::new("crates/demo/src/lib.rs")?);
     assert_eq!(resolved.max_prod_lines, Some(200));
     assert_eq!(resolved.max_test_lines, Some(400));
+
+    let all_ov = LimitOverride {
+        max_file_lines: Some(301),
+        max_prod_lines: Some(201),
+        max_test_lines: Some(401),
+        max_function_lines: Some(61),
+        max_parameters: Some(5),
+        max_cyclomatic_complexity: Some(11),
+        max_cognitive_complexity: Some(12),
+        max_nesting_depth: Some(6),
+        max_imports_per_file: Some(21),
+        max_methods_per_type: Some(13),
+        max_struct_bools: Some(3),
+        disabled_rules: Vec::new(),
+    };
+    let full = all_ov.apply_to(base);
+    assert_eq!(full.max_file_lines, 301);
+    assert_eq!(full.max_prod_lines, Some(201));
+    assert_eq!(full.max_test_lines, Some(401));
+    assert_eq!(full.max_function_lines, 61);
+    assert_eq!(full.max_parameters, 5);
+    assert_eq!(full.max_cyclomatic_complexity, 11);
+    assert_eq!(full.max_cognitive_complexity, 12);
+    assert_eq!(full.max_nesting_depth, 6);
+    assert_eq!(full.max_imports_per_file, 21);
+    assert_eq!(full.max_methods_per_type, 13);
+    assert_eq!(full.max_struct_bools, 3);
     Ok(())
 }
 
